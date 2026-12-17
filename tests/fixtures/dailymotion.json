@@ -1,0 +1,42 @@
+﻿{
+    "title":  "Office Christmas Party Review –  Jason Bateman, Olivia Munn, T.J. Miller",
+    "id":  "x5kesuj",
+    "duration":  187,
+    "is_live":  null,
+    "formats":  [
+                    {
+                        "format_id":  "hls-380",
+                        "ext":  "mp4",
+                        "protocol":  "m3u8_native",
+                        "vcodec":  "avc1.42001e",
+                        "acodec":  "mp4a.40.2",
+                        "width":  512,
+                        "height":  288,
+                        "fps":  null,
+                        "tbr":  460.56,
+                        "abr":  null,
+                        "filesize":  null,
+                        "filesize_approx":  null,
+                        "language":  null,
+                        "format_note":  null,
+                        "has_drm":  false
+                    },
+                    {
+                        "format_id":  "hls-480",
+                        "ext":  "mp4",
+                        "protocol":  "m3u8_native",
+                        "vcodec":  "avc1.64001f",
+                        "acodec":  "mp4a.40.2",
+                        "width":  848,
+                        "height":  480,
+                        "fps":  null,
+                        "tbr":  836.28,
+                        "abr":  null,
+                        "filesize":  null,
+                        "filesize_approx":  null,
+                        "language":  null,
+                        "format_note":  null,
+                        "has_drm":  false
+                    }
+                ]
+}

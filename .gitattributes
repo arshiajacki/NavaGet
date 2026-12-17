@@ -1,0 +1,5 @@
+# macOS and Linux refuse shell scripts with Windows line endings.
+*.sh text eol=lf
+*.bat text eol=crlf
+*.png binary
+*.webp binary

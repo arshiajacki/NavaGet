@@ -1,0 +1,8 @@
+# Build output and the downloaded programs that go into the packages (see CONTRIBUTING.md).
+dist/
+vendor/
+# The signed Firefox file is attached to releases, not kept in git.
+firefox/*.xpi
+node_modules/
+*.part
+*.log

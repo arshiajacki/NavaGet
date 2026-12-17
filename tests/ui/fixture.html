@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SVD fixture</title>
+<style>
+  body{margin:0;font:14px sans-serif;background:#ddd}
+  .post{margin:40px auto;width:640px;background:#fff;padding:10px}
+  .fake{display:block;width:100%;height:360px;background:#123}
+  #small{width:100px;height:60px;background:#321}
+  #player{width:640px;height:360px;background:#000;margin:auto}
+</style>
+</head>
+<body>
+<div class="post" id="p0"><video id="small"></video></div>
+<div id="player"><video id="v1" class="fake"></video></div>
+<div style="height:1400px"></div>
+<article class="post" id="p2"><video id="v2" class="fake"></video><a href="https://www.instagram.com/reel/SECOND/">x</a></article>
+<div style="height:1400px"></div>
+
+<script>
+// A stand-in for chrome.*, driven by the query string so one page can exercise each panel state.
+const params = new URLSearchParams(location.search);
+window.sent = [];
+function fakePort() {
+  const listeners = [], dc = [];
+  const port = {
+    onMessage: { addListener: (f) => listeners.push(f) },
+    onDisconnect: { addListener: (f) => dc.push(f) },
+    disconnect() { window.disconnected = (window.disconnected || 0) + 1; },
+    postMessage(m) {
+      window.sent.push(m);
+      const emit = (x, ms = 20) => setTimeout(() => listeners.forEach((f) => f(x)), ms);
+      if (m.cmd === 'formats') {
+        if (params.get('err')) return emit({ id: m.id, type: 'error', code: params.get('err'), detail: 'ERROR: raw detail' });
+        const live = params.get('live') === '1';
+        emit({ id: m.id, type: 'formats', title: 'ویدیوی <b>آزمایشی</b> & عنوان خیلی طولانی', duration: 768, live,
+          route: { kind: 'proxy', address: '127.0.0.1:10808' },
+          subs: params.get('subs') ? [{ id: 's0', lang: 'fa', name: 'Persian', auto: false }, { id: 's1', lang: 'en', name: 'English', auto: false }, { id: 's2', lang: 'en-orig', name: 'English (Original)', auto: true }] : [],
+          audios: params.get('audios') ? [{ id: 'a0', lang: 'en-US', original: true }, { id: 'a1', lang: 'es', original: false }, { id: 'a2', lang: 'fa', original: false }] : [],
+          rows: live ? [{ id: 'r0', quality: '1080p', ext: 'MP4', tag: 'h264', kind: 'video', live: true, sizeBytes: null }] : [
+            { id: 'r0', quality: '1080p', ext: 'MP4', tag: 'h264', kind: 'video', live: false, sizeBytes: 327155712 },
+            { id: 'r1', quality: '720p', ext: 'MP4', tag: 'h264', kind: 'video', live: false, sizeBytes: null },
+            { id: 'r2', quality: '1080p', ext: 'WEBM', tag: 'vp9', kind: 'video', live: false, sizeBytes: 251658240 },
+            { id: 'r3', quality: '1080p', ext: 'MKV', tag: 'av1', kind: 'video', live: false, sizeBytes: 207618048 },
+            { id: 'r4', quality: '', ext: 'MP3', tag: 'audio', kind: 'audio', live: false, sizeBytes: 18874368 },
+          ] });
+      }
+      if (m.cmd === 'download') {
+        if (params.get('live') === '1') { emit({ id: m.id, type: 'progress', bytes: 2048 }); window.liveId = m.id; return; }
+        const k = params.get('slow') ? 25 : 1; // slow=1 leaves time to look at the running state
+        [10, 60, 90].forEach((pct, i) => emit({ id: m.id, type: 'progress', pct, speed: 8808038, eta: 12 }, k * (40 + i * 40)));
+        emit({ id: m.id, type: 'progress', pct: 100, stage: 'finishing' }, k * 180);
+        if (m.subsOnly) { emit({ id: m.id, type: 'done', file: 'C:\\Users\\me\\Downloads\\x.fa.srt' }, 60); return; }
+        emit({ id: m.id, type: 'done', subFailed: params.get('subfail') === '1', file: 'C:\\Users\\me\\Downloads\\فیلم [x].mp4' }, k * 240);
+      }
+      if (m.cmd === 'watch') {
+        const running = params.get('attach') ? [{ id: 'old1', url: `${location.origin}/page`, title: 'دانلود قبلی', label: '720p MP4', size: 1048576, live: false, started: Date.now(), state: params.get('attach'), pct: 42, bytes: 440401 }] : [];
+        emit({ id: m.id, type: 'downloads', list: running });
+      }
+      if (m.cmd === 'pause') emit({ id: m.target, type: 'paused' });
+      if (m.cmd === 'resume') emit({ id: m.target, type: 'progress', pct: 55 });
+      if (m.cmd === 'cancel') emit({ id: m.target, type: 'cancelled' });
+      if (m.cmd === 'stopLive') emit({ id: m.target, type: 'done', file: 'C:\\Users\\me\\Downloads\\live.mp4' });
+    },
+  };
+  return port;
+}
+window.chrome = {
+  runtime: { id: 'fixture', connect: fakePort, lastError: null, onMessage: { addListener(f) { window.statusListener = f; } } },
+  i18n: { getUILanguage: () => params.get('lang') || 'fa' },
+  storage: { local: { get: async () => ({ settings: { lang: params.get('lang') || 'fa' } }) }, onChanged: { addListener() {} } },
+};
+// sites.js decides by hostname; pretend this page is Instagram at a feed URL for the feed test.
+</script>
+<script src="../../extension/lib/sites.js"></script>
+<script>
+  // The fixture runs on localhost, so give it its own site entry with a stable URL per video.
+  SVD.SITES.push({ id: 'fixture', domains: ['127.0.0.1', 'localhost'], findVideoUrl: (v, loc) => {
+    const a = v.closest('article')?.querySelector('a');
+    return a ? a.href : `${loc.origin}/page`;
+  } });
+</script>
+<script src="../../extension/lib/format.js"></script>
+<script src="../../extension/lib/i18n.js"></script>
+<script src="../../extension/ui/panel.js"></script>
+<script src="../../extension/content.js"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>NavaGet showcase</title>
+<!-- Renders the real button and panel code on a neutral mock video page, for the README screenshots.
+     Served from the chrome-extension folder (python -m http.server); tools/make-screenshots.mjs drives it.
+     ?lang=en|fa  ?state=list|progress  ?frame=player -->
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0f1115;color:#e8eaed;font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+  .top{display:flex;align-items:center;gap:14px;height:58px;padding:0 28px;border-bottom:1px solid #1f232b}
+  .mark{width:26px;height:18px;border-radius:5px;background:linear-gradient(135deg,#5eead4,#6366f1)}
+  .brand{font-weight:600;letter-spacing:.2px;color:#cfd3da}
+  .search{margin-inline-start:auto;width:380px;height:36px;border-radius:18px;background:#181b22;border:1px solid #262a33}
+  main{display:grid;grid-template-columns:1fr 300px;gap:28px;max-width:1240px;margin:26px auto;padding:0 28px}
+  .player{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0b1020}
+  video{position:absolute;inset:0;width:100%;height:100%;
+    background:radial-gradient(120% 80% at 20% 110%,#0f766e 0%,transparent 55%),radial-gradient(90% 70% at 75% 0%,#4338ca 0%,transparent 60%),
+      radial-gradient(70% 60% at 55% 45%,#22d3ee55 0%,transparent 70%),linear-gradient(180deg,#0b1020,#111827)}
+  .ridge{position:absolute;inset:auto 0 0 0;height:38%;background:#06080f;clip-path:polygon(0 70%,12% 38%,22% 58%,36% 20%,48% 52%,60% 30%,74% 62%,86% 34%,100% 55%,100% 100%,0 100%)}
+  .bar{position:absolute;inset:auto 0 0 0;height:46px;padding:0 16px;display:flex;align-items:center;gap:14px;background:linear-gradient(transparent,#000a)}
+  .play{width:0;height:0;border-block:8px solid transparent;border-left:13px solid #fff}
+  .track{flex:1;height:4px;border-radius:2px;background:#ffffff40;position:relative}
+  .track::after{content:"";position:absolute;inset:0 62% 0 0;border-radius:2px;background:#5eead4}
+  .time{font-size:13px;color:#e5e7eb}
+  h1{font-size:21px;font-weight:600;margin:16px 0 6px}
+  .meta{color:#9aa0aa;font-size:14px}
+  .side div{height:86px;border-radius:10px;background:#171a21;margin-bottom:12px}
+  [dir=rtl] .bar .play{transform:scaleX(-1)}
+  /* ?frame=player: only the video, edge to edge, for the close-up of the download button. */
+  .player-only .top,.player-only aside,.player-only h1,.player-only .meta{display:none}
+  .player-only main{display:block;max-width:none;margin:0;padding:0}
+  .player-only .player{border-radius:0}
+</style>
+</head>
+<body>
+<div class="top"><span class="mark"></span><span class="brand">Example Video</span><span class="search"></span></div>
+<main>
+  <section>
+    <div class="player"><video></video><div class="ridge"></div><div class="bar"><span class="play"></span><span class="track"></span><span class="time">4:46 / 12:48</span></div></div>
+    <h1 id="title"></h1>
+    <div class="meta" id="meta"></div>
+  </section>
+  <aside class="side"><div></div><div></div><div></div><div></div><div></div></aside>
+</main>
+
+<script>
+const params = new URLSearchParams(location.search);
+const lang = params.get('lang') || 'en';
+const fa = lang === 'fa';
+document.documentElement.lang = lang;
+if (params.get('frame') === 'player') document.body.classList.add('player-only');
+document.getElementById('title').textContent = fa ? 'شفق قطبی بر فراز کوهستان، تایم‌لپس 4K' : 'Northern lights over the mountains, 4K timelapse';
+document.getElementById('meta').textContent = fa ? '۱۲۸ هزار بازدید، ۳ روز پیش' : '128K views · 3 days ago';
+if (fa) for (const id of ['title', 'meta']) document.getElementById(id).dir = 'rtl';
+
+// A stand-in for chrome.*: answers like the real helper, and freezes a download midway for the progress shot.
+function fakePort() {
+  const listeners = [];
+  const emit = (x, ms = 20) => setTimeout(() => listeners.forEach((f) => f(x)), ms);
+  return {
+    onMessage: { addListener: (f) => listeners.push(f) },
+    onDisconnect: { addListener() {} },
+    disconnect() {},
+    postMessage(m) {
+      if (m.cmd === 'formats') emit({ id: m.id, type: 'formats', title: document.getElementById('title').textContent, duration: 768, live: false,
+        route: { kind: 'proxy', address: '127.0.0.1:10808' },
+        audios: [{ id: 'a0', lang: 'en', original: true }, { id: 'a1', lang: 'es', original: false }, { id: 'a2', lang: 'fa', original: false }],
+        subs: [{ id: 's0', lang: 'en', name: 'English', auto: false }, { id: 's1', lang: 'fa', name: 'Persian', auto: false }],
+        rows: [
+          { id: 'r0', quality: '2160p', ext: 'MP4', tag: 'vp9', kind: 'video', live: false, sizeBytes: 1288490188 },
+          { id: 'r1', quality: '1440p', ext: 'MP4', tag: 'vp9', kind: 'video', live: false, sizeBytes: 623902720 },
+          { id: 'r2', quality: '1080p', ext: 'MP4', tag: 'h264', kind: 'video', live: false, sizeBytes: 327155712 },
+          { id: 'r3', quality: '720p', ext: 'MP4', tag: 'h264', kind: 'video', live: false, sizeBytes: 167772160 },
+          { id: 'r4', quality: '480p', ext: 'MP4', tag: 'h264', kind: 'video', live: false, sizeBytes: 88080384 },
+          { id: 'r5', quality: '2160p', ext: 'MKV', tag: 'av1', kind: 'video', live: false, sizeBytes: 996147200 },
+          { id: 'r6', quality: '', ext: 'MP3', tag: 'audio', kind: 'audio', live: false, sizeBytes: 18874368 },
+          { id: 'r7', quality: '', ext: 'M4A', tag: 'audio', kind: 'audio', live: false, sizeBytes: 12582912 },
+        ] });
+      if (m.cmd === 'download') emit({ id: m.id, type: 'progress', pct: 63, speed: 8808038, eta: 14 });
+      if (m.cmd === 'watch') emit({ id: m.id, type: 'downloads', list: [] });
+    },
+  };
+}
+window.chrome = {
+  runtime: { id: 'showcase', connect: fakePort, lastError: null, onMessage: { addListener() {} } },
+  i18n: { getUILanguage: () => lang },
+  storage: { local: { get: async () => ({ settings: { lang } }) }, onChanged: { addListener() {} } },
+};
+</script>
+<script src="../../extension/lib/sites.js"></script>
+<script>SVD.SITES.push({ id: 'showcase', domains: ['127.0.0.1', 'localhost'], findVideoUrl: (v, loc) => `${loc.origin}/watch` });</script>
+<script src="../../extension/lib/format.js"></script>
+<script src="../../extension/lib/i18n.js"></script>
+<script src="../../extension/ui/panel.js"></script>
+<script src="../../extension/content.js"></script>
+<script>
+// Opens the panel (and for the progress shot starts the 1080p MP4) once the button is placed.
+const state = params.get('state') || 'list';
+const shadow = () => document.getElementById('svd-overlay')?.shadowRoot;
+const wait = (ok) => new Promise((r) => { const t = setInterval(() => { if (ok()) { clearInterval(t); r(); } }, 50); });
+(async () => {
+  await wait(() => shadow()?.querySelector('.pill:not([hidden])'));
+  if (state === 'pill') return;
+  shadow().querySelector('.go').click();
+  if (state === 'progress') {
+    await wait(() => [...shadow().querySelectorAll('button, [role=button], tr, li')].some((b) => /1080p/.test(b.textContent)));
+    [...shadow().querySelectorAll('button, [role=button], tr, li')].find((b) => /1080p/.test(b.textContent) && /MP4/.test(b.textContent)).click();
+  }
+})();
+</script>
+</body>
+</html>

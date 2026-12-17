@@ -1,0 +1,119 @@
+{
+  "manifest_version": 3,
+  "name": "NavaGet",
+  "version": "1.4.2",
+  "description": "دانلود ویدیو از سایت‌های معروف با انتخاب کیفیت و فرمت. Download videos with your choice of quality and format.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuo8AOw2nDZRYziSX1r1orn2FAOslyimJ+rMPROM8lpa26GVwZ8rPd7UBTk8FvDr3SMRoE50KkVSymsYIL1tjz7aeIsnnuibLi6lNSxNXtAobp+MluCcp9xNDdjpfPBSwJSAMnQpq7L5UFo17THjkfbRgz1wFfyTY+BK/KbZTvvBaQ9OmC2j76NgII94BlHFE6YTYGzKpYt/Bzt+LMAB8FD4+eQac93vGNr0tH8uCdRI/BJ5EwbzVzvdH5K1hMSmycJAIhoJOFZrkhnP8ZmUySh0c1x0Q+Wz1xaQf/n7P48QqCEGEgEs1T6puCiJI2sy1bO0X9OdicenD5AJlQETk4QIDAQAB",
+  "minimum_chrome_version": "120",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "options_page": "options/options.html",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "nativeMessaging",
+    "cookies",
+    "proxy",
+    "storage",
+    "activeTab",
+    "notifications",
+    "scripting"
+  ],
+  "host_permissions": [
+    "*://*.youtube.com/*",
+    "*://*.instagram.com/*",
+    "*://*.tiktok.com/*",
+    "*://*.facebook.com/*",
+    "*://*.fb.watch/*",
+    "*://*.x.com/*",
+    "*://*.twitter.com/*",
+    "*://*.reddit.com/*",
+    "*://*.twitch.tv/*",
+    "*://*.kick.com/*",
+    "*://*.vimeo.com/*",
+    "*://*.dailymotion.com/*",
+    "*://*.aparat.com/*",
+    "*://*.pinterest.com/*",
+    "*://*.pinterest.de/*",
+    "*://*.pinterest.nl/*",
+    "*://*.pinterest.co.uk/*",
+    "*://*.pinterest.fr/*",
+    "*://*.pinterest.ca/*",
+    "*://*.pinterest.se/*",
+    "*://*.pinterest.ch/*",
+    "*://*.pinterest.at/*",
+    "*://*.pinterest.dk/*",
+    "*://*.pinterest.es/*",
+    "*://*.pinterest.it/*",
+    "*://*.pinterest.pt/*",
+    "*://*.pinterest.ie/*",
+    "*://*.pinterest.com.au/*",
+    "*://*.pinterest.nz/*",
+    "*://*.pinterest.jp/*",
+    "*://*.pinterest.co.kr/*",
+    "*://*.pinterest.com.mx/*",
+    "*://*.pinterest.ru/*"
+  ],
+  "optional_host_permissions": [
+    "*://*/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://*.instagram.com/*",
+        "*://*.tiktok.com/*",
+        "*://*.facebook.com/*",
+        "*://*.fb.watch/*",
+        "*://*.x.com/*",
+        "*://*.twitter.com/*",
+        "*://*.reddit.com/*",
+        "*://*.twitch.tv/*",
+        "*://*.kick.com/*",
+        "*://*.vimeo.com/*",
+        "*://*.dailymotion.com/*",
+        "*://*.aparat.com/*",
+        "*://*.pinterest.com/*",
+        "*://*.pinterest.de/*",
+        "*://*.pinterest.nl/*",
+        "*://*.pinterest.co.uk/*",
+        "*://*.pinterest.fr/*",
+        "*://*.pinterest.ca/*",
+        "*://*.pinterest.se/*",
+        "*://*.pinterest.ch/*",
+        "*://*.pinterest.at/*",
+        "*://*.pinterest.dk/*",
+        "*://*.pinterest.es/*",
+        "*://*.pinterest.it/*",
+        "*://*.pinterest.pt/*",
+        "*://*.pinterest.ie/*",
+        "*://*.pinterest.com.au/*",
+        "*://*.pinterest.nz/*",
+        "*://*.pinterest.jp/*",
+        "*://*.pinterest.co.kr/*",
+        "*://*.pinterest.com.mx/*",
+        "*://*.pinterest.ru/*"
+      ],
+      "js": [
+        "lib/sites.js",
+        "lib/format.js",
+        "lib/i18n.js",
+        "ui/panel.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

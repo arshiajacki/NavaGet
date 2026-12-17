@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0}
+  body{width:420px;background:Canvas;color:CanvasText;color-scheme:light dark;font:14px/1.6 "Segoe UI",Tahoma,Arial,sans-serif}
+  #root .svd,#downloads .svd{padding:14px}
+  #downloads .svd{border-bottom:1px solid #8884;max-height:260px;overflow-y:auto}
+  #msg{padding:14px;margin:0}
+  #foot{display:flex;justify-content:flex-end;padding:0 14px 10px}
+  #foot button{background:none;border:0;color:inherit;opacity:.7;cursor:pointer;font:inherit;font-size:13px;text-decoration:underline;padding:0}
+  #details{padding:0 14px 10px;font-size:12px;opacity:.75}
+  #details code{display:block;direction:ltr;text-align:left;overflow-wrap:anywhere;font:11.5px/1.5 Consolas,monospace}
+</style>
+</head>
+<body>
+  <div id="downloads"></div>
+  <div id="root"></div>
+  <p id="msg" hidden></p>
+  <div id="foot"><button id="settings" type="button"></button></div>
+  <details id="details" hidden><summary></summary><code></code></details>
+  <script src="../lib/sites.js"></script>
+  <script src="../lib/format.js"></script>
+  <script src="../lib/i18n.js"></script>
+  <script src="../ui/panel.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

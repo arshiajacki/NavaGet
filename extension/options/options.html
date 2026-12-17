@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>NavaGet</title>
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<main>
+  <h1 data-t="optTitle"></h1>
+
+  <section class="card">
+    <label class="field row" for="lang"><span data-t="optLanguage"></span>
+      <select id="lang"><option value="auto" data-t="langAuto"></option><option value="fa">فارسی</option><option value="en">English</option></select></label>
+    <div class="field">
+      <label for="outDir" data-t="optFolder"></label>
+      <div class="inline"><input id="outDir" dir="ltr" spellcheck="false"><button id="pickFolder" type="button" data-t="pick"></button></div>
+      <small data-t="optFolderHint"></small>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 data-t="optProxy"></h2>
+    <label class="switch" for="proxyOn"><span data-t="proxyUse"></span><input id="proxyOn" type="checkbox" role="switch"></label>
+    <p class="note" id="proxyNote"></p>
+    <div id="proxyBody" class="stack">
+      <div class="seg" role="radiogroup">
+        <label><input type="radio" name="proxyMode" value="auto"><span data-t="modeAuto"></span><small data-t="modeAutoHint"></small></label>
+        <label><input type="radio" name="proxyMode" value="manual"><span data-t="modeManual"></span><small data-t="modeManualHint"></small></label>
+      </div>
+      <p class="note" id="autoNote" data-t="autoNote"></p>
+      <div id="manual" class="stack">
+        <div class="fields">
+          <label class="field" for="proxyScheme"><span data-t="fieldType"></span><select id="proxyScheme" dir="ltr"><option value="socks5">SOCKS5</option><option value="http">HTTP</option></select></label>
+          <label class="field" for="proxyHost"><span data-t="fieldHost"></span><input id="proxyHost" dir="ltr" spellcheck="false"></label>
+          <label class="field" for="proxyPort"><span data-t="fieldPort"></span><input id="proxyPort" dir="ltr" inputmode="numeric" spellcheck="false"></label>
+        </div>
+        <div class="inline wrap">
+          <button id="test" type="button" data-t="test"></button>
+          <button id="find" type="button" data-t="find"></button>
+          <span id="result" role="status"></span>
+        </div>
+        <div id="found" class="inline wrap" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 data-t="optRoutes"></h2>
+    <p class="note" data-t="routesHint"></p>
+    <div id="rules"></div>
+    <form id="addRule" class="inline">
+      <input id="ruleInput" dir="ltr" placeholder="example.com" spellcheck="false">
+      <button type="submit" data-t="add"></button>
+    </form>
+    <p class="err" id="ruleErr" data-t="badDomain" hidden></p>
+  </section>
+  <p id="status" role="status"></p>
+</main>
+<script src="../lib/routing.js"></script>
+<script src="../lib/i18n.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

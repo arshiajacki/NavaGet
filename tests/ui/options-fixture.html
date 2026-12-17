@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Options fixture</title></head>
+<body>
+<script>
+// Runs the real options page with a stand-in for chrome.*, answering like the host does.
+window.saved = null;
+const params = new URLSearchParams(location.search);
+function fakePort() {
+  const listeners = [];
+  return {
+    onMessage: { addListener: (f) => listeners.push(f) },
+    onDisconnect: { addListener() {} },
+    postMessage(m) {
+      const emit = (x) => setTimeout(() => listeners.forEach((f) => f(x)), 10);
+      if (m.cmd === 'testProxy') emit({ id: m.id, type: 'proxyResult', ok: m.proxy.endsWith(':10808') });
+      if (m.cmd === 'findPorts') emit({ id: m.id, type: 'ports', ports: params.get('noports') ? [] : [{ port: 2080, scheme: 'socks5' }, { port: 7890, scheme: 'http' }] });
+      if (m.cmd === 'pickFolder') emit({ id: m.id, type: 'folder', path: 'D:\\Videos' });
+    },
+  };
+}
+window.chrome = {
+  runtime: { connect: fakePort },
+  i18n: { getUILanguage: () => params.get('lang') || 'fa' },
+  storage: { local: { get: async () => ({}), set: async (o) => { window.saved = JSON.parse(JSON.stringify(o.settings)); } } },
+};
+(async () => {
+  const base = '../../extension/options/';
+  const html = await (await fetch(`${base}options.html`)).text();
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = `${base}options.css`;
+  document.head.append(link);
+  const scripts = [...doc.querySelectorAll('script')].map((s) => s.getAttribute('src'));
+  doc.querySelectorAll('script').forEach((s) => s.remove());
+  document.body.append(...doc.body.childNodes);
+  for (const src of scripts) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = base + src;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.body.append(s);
+    });
+  }
+  window.ready = true;
+})();
+</script>
+</body>
+</html>

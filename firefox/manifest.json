@@ -1,0 +1,136 @@
+{
+  "manifest_version": 3,
+  "name": "NavaGet",
+  "version": "1.4.2",
+  "description": "دانلود ویدیو از سایت‌های معروف با انتخاب کیفیت و فرمت. Download videos with your choice of quality and format.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "permissions": [
+    "nativeMessaging",
+    "cookies",
+    "proxy",
+    "storage",
+    "activeTab",
+    "notifications",
+    "scripting"
+  ],
+  "host_permissions": [
+    "*://*.youtube.com/*",
+    "*://*.instagram.com/*",
+    "*://*.tiktok.com/*",
+    "*://*.facebook.com/*",
+    "*://*.fb.watch/*",
+    "*://*.x.com/*",
+    "*://*.twitter.com/*",
+    "*://*.reddit.com/*",
+    "*://*.twitch.tv/*",
+    "*://*.kick.com/*",
+    "*://*.vimeo.com/*",
+    "*://*.dailymotion.com/*",
+    "*://*.aparat.com/*",
+    "*://*.pinterest.com/*",
+    "*://*.pinterest.de/*",
+    "*://*.pinterest.nl/*",
+    "*://*.pinterest.co.uk/*",
+    "*://*.pinterest.fr/*",
+    "*://*.pinterest.ca/*",
+    "*://*.pinterest.se/*",
+    "*://*.pinterest.ch/*",
+    "*://*.pinterest.at/*",
+    "*://*.pinterest.dk/*",
+    "*://*.pinterest.es/*",
+    "*://*.pinterest.it/*",
+    "*://*.pinterest.pt/*",
+    "*://*.pinterest.ie/*",
+    "*://*.pinterest.com.au/*",
+    "*://*.pinterest.nz/*",
+    "*://*.pinterest.jp/*",
+    "*://*.pinterest.co.kr/*",
+    "*://*.pinterest.com.mx/*",
+    "*://*.pinterest.ru/*"
+  ],
+  "optional_host_permissions": [
+    "*://*/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://*.instagram.com/*",
+        "*://*.tiktok.com/*",
+        "*://*.facebook.com/*",
+        "*://*.fb.watch/*",
+        "*://*.x.com/*",
+        "*://*.twitter.com/*",
+        "*://*.reddit.com/*",
+        "*://*.twitch.tv/*",
+        "*://*.kick.com/*",
+        "*://*.vimeo.com/*",
+        "*://*.dailymotion.com/*",
+        "*://*.aparat.com/*",
+        "*://*.pinterest.com/*",
+        "*://*.pinterest.de/*",
+        "*://*.pinterest.nl/*",
+        "*://*.pinterest.co.uk/*",
+        "*://*.pinterest.fr/*",
+        "*://*.pinterest.ca/*",
+        "*://*.pinterest.se/*",
+        "*://*.pinterest.ch/*",
+        "*://*.pinterest.at/*",
+        "*://*.pinterest.dk/*",
+        "*://*.pinterest.es/*",
+        "*://*.pinterest.it/*",
+        "*://*.pinterest.pt/*",
+        "*://*.pinterest.ie/*",
+        "*://*.pinterest.com.au/*",
+        "*://*.pinterest.nz/*",
+        "*://*.pinterest.jp/*",
+        "*://*.pinterest.co.kr/*",
+        "*://*.pinterest.com.mx/*",
+        "*://*.pinterest.ru/*"
+      ],
+      "js": [
+        "lib/sites.js",
+        "lib/format.js",
+        "lib/i18n.js",
+        "ui/panel.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "scripts": [
+      "lib/sites.js",
+      "lib/routing.js",
+      "lib/i18n.js",
+      "background.js"
+    ]
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "navaget@navaget.local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
+}

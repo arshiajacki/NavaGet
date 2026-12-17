@@ -1,0 +1,35 @@
+name: Bug report
+description: Something does not download or does not work as expected.
+labels: [bug]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The address of the video page, if you can share it.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you clicked, what you expected, and the message NavaGet showed (the Details link shows more).
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: System
+      options: [Windows, macOS (Apple silicon), macOS (Intel), Linux]
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options: [Chrome, Edge, Brave, Chromium, Firefox, Other]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: NavaGet version
+      description: Shown in chrome://extensions or about:addons.

@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>NavaGet banner</title>
+<!-- The README banner and GitHub social preview, 1280x640. tools/make-screenshots.mjs renders it. -->
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:1280px;height:640px;overflow:hidden}
+  body{position:relative;font-family:"Segoe UI",system-ui,sans-serif;color:#fff;
+    background:radial-gradient(60% 80% at 0% 0%,#4a0d3a 0%,transparent 60%),radial-gradient(50% 70% at 100% 100%,#3b0a4f 0%,transparent 65%),#0c0a12}
+  .copy{position:absolute;left:72px;top:0;bottom:0;width:520px;display:flex;flex-direction:column;justify-content:center}
+  .logo{display:flex;align-items:center;gap:18px}
+  .logo img{width:84px;height:84px;border-radius:20px;box-shadow:0 10px 40px #ff2d8a55}
+  .logo b{font-size:58px;font-weight:700;letter-spacing:-1px}
+  p{font-size:25px;line-height:1.4;color:#e6dbe8;margin:26px 0 30px}
+  .chips{display:flex;flex-wrap:wrap;gap:9px}
+  .chips span{font-size:15px;padding:6px 13px;border-radius:999px;background:#ffffff12;border:1px solid #ffffff22;color:#f3e8f5}
+  .shot{position:absolute;left:640px;top:70px;width:1280px;height:720px;transform:scale(.64);transform-origin:0 0;border:0;
+    border-radius:22px;box-shadow:0 30px 90px #000c,0 0 0 2px #ffffff18}
+</style>
+</head>
+<body>
+  <div class="copy">
+    <div class="logo"><img src="../icon-source.webp" alt=""><b>NavaGet</b></div>
+    <p>Download videos right from the page.<br>Pick the quality, the audio track and subtitles.</p>
+    <div class="chips"><span>Chrome</span><span>Firefox</span><span>Edge · Brave</span><span>Windows</span><span>macOS</span><span>Linux</span><span>Free &amp; open source</span></div>
+  </div>
+  <iframe class="shot" src="showcase.html?lang=en&state=list"></iframe>
+</body>
+</html>
