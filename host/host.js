@@ -123,7 +123,8 @@ function openFolder(path, isFile) {
   let cmd;
   let args;
   if (WIN) { cmd = 'explorer.exe'; args = [isFile ? `/select,"${path}"` : `"${path}"`]; }
-  else if (OS === 'darwin') { cmd = 'open'; args = isFile ? ['-R', path] : [path]; }
+  // Always reveal: `open` on a folder named *.app would launch it.
+  else if (OS === 'darwin') { cmd = 'open'; args = ['-R', path]; }
   else { cmd = 'xdg-open'; args = [isFile ? dirname(path) : path]; }
   try {
     // explorer reads its own command line, so the quotes above go to it untouched.

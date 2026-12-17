@@ -126,6 +126,10 @@ test('audio: Persian first, but YouTube\'s original track beats auto-dubs', () =
   const es = buildRows(dub, 'es');
   assert.match(args(es[0]), /v\+140-9 /);
   assert.equal(es[0].fileLabel, '720p es', 'chosen language goes in the file name');
+  // The language comes from the site, and literal text in yt-dlp's -o template is not cleaned: no path parts.
+  const evil = '../../x/y\\z:*';
+  const bad = buildRows({ ...dub, formats: dub.formats.map((f) => (f.language === 'es' ? { ...f, language: evil } : f)) }, evil);
+  assert.equal(bad[0].fileLabel, '720p xyz');
   assert.match(args(es.find((r) => r.kind === 'audio')), /-f 140-9 /);
   assert.deepEqual(es.map((r) => r.id + r.quality + r.ext), dr.map((r) => r.id + r.quality + r.ext), 'same row ids for every language');
   assert.equal(audioTracks(fa).length, 2);

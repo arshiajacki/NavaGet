@@ -260,7 +260,9 @@ export function buildRows(info, lang = '') {
   }
 
   // Another language is another file, or it would count as "already downloaded".
-  if (lang) for (const r of rows) r.fileLabel += ` ${lang}`;
+  // The site sets the language, and yt-dlp keeps literal -o text as is, so only letters, digits and '-' go in.
+  const tag = lang.replace(/[^\w-]/g, '');
+  if (tag) for (const r of rows) r.fileLabel += ` ${tag}`;
   return rows.map((r, i) => ({ ...r, id: `r${i}` }));
 }
 

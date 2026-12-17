@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "NavaGet",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "دانلود ویدیو از سایت‌های معروف با انتخاب کیفیت و فرمت. Download videos with your choice of quality and format.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuo8AOw2nDZRYziSX1r1orn2FAOslyimJ+rMPROM8lpa26GVwZ8rPd7UBTk8FvDr3SMRoE50KkVSymsYIL1tjz7aeIsnnuibLi6lNSxNXtAobp+MluCcp9xNDdjpfPBSwJSAMnQpq7L5UFo17THjkfbRgz1wFfyTY+BK/KbZTvvBaQ9OmC2j76NgII94BlHFE6YTYGzKpYt/Bzt+LMAB8FD4+eQac93vGNr0tH8uCdRI/BJ5EwbzVzvdH5K1hMSmycJAIhoJOFZrkhnP8ZmUySh0c1x0Q+Wz1xaQf/n7P48QqCEGEgEs1T6puCiJI2sy1bO0X9OdicenD5AJlQETk4QIDAQAB",
   "minimum_chrome_version": "120",

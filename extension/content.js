@@ -28,7 +28,9 @@
 
   const host = document.createElement('div');
   host.id = 'svd-overlay';
-  const shadow = host.attachShadow({ mode: 'open' });
+  // Closed, so the page cannot click the panel or read the saved file's path. Test pages open it; `=== true`
+  // because a page element named SVD can stand in for the object, but never as the value true.
+  const shadow = host.attachShadow({ mode: SVD.openShadowForTests === true ? 'open' : 'closed' });
   const make = (tag, className, parent) => {
     const n = document.createElement(tag);
     if (className) n.className = className;

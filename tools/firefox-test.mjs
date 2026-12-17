@@ -1,7 +1,7 @@
 // Runs the built Firefox extension in real Firefox with the installed helper, on a throwaway profile, so the
 // user's own profile and logins are never touched. Run tools\build.ps1 and setup first, then: node tools/firefox-test.mjs
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -93,6 +93,18 @@ async function waitFor(expression, seconds) {
 }
 const SHADOW = "const r = document.getElementById('svd-overlay')?.shadowRoot;";
 
+// The button's shadow root is closed for pages; this copy opens it so the checks below can read the panel.
+// shortcut: SVD_XPI runs the signed file unchanged, so its panel checks fail; open the root there by hand if needed.
+function testCopy() {
+  const dir = join(work, 'extension');
+  cpSync(extensionDir, dir, { recursive: true });
+  const file = join(dir, 'content.js');
+  const src = readFileSync(file, 'utf8');
+  if (!src.includes('SVD.openShadowForTests === true')) throw new Error('content.js no longer has the test switch');
+  writeFileSync(file, src.replace('SVD.openShadowForTests === true', 'true'));
+  return dir;
+}
+
 try {
   if (!existsSync(join(extensionDir, 'manifest.json'))) throw new Error('Run tools\\build.ps1 first');
   await connect();
@@ -100,7 +112,7 @@ try {
   // SVD_XPI tests the signed file as a normal permanent install, which Firefox refuses if the signature is bad.
   const installed = await send('webExtension.install', process.env.SVD_XPI
     ? { extensionData: { type: 'archivePath', path: process.env.SVD_XPI }, 'moz:permanent': true }
-    : { extensionData: { type: 'path', path: extensionDir } });
+    : { extensionData: { type: 'path', path: testCopy() } });
   check('extension installs', installed.extension === 'navaget@navaget.local', installed.extension);
   context = (await send('browsingContext.getTree', {})).contexts[0].context;
 

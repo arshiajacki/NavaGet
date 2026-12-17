@@ -89,6 +89,7 @@ window.chrome = {
   storage: { local: { get: async () => ({ settings: { lang } }) }, onChanged: { addListener() {} } },
 };
 </script>
+<script>window.SVD = { openShadowForTests: true }; // so the script below can click the panel</script>
 <script src="../../extension/lib/sites.js"></script>
 <script>SVD.SITES.push({ id: 'showcase', domains: ['127.0.0.1', 'localhost'], findVideoUrl: (v, loc) => `${loc.origin}/watch` });</script>
 <script src="../../extension/lib/format.js"></script>
