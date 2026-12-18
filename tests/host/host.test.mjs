@@ -14,7 +14,7 @@ const WIN = process.platform === 'win32';
 const work = mkdtempSync(join(tmpdir(), 'svd-host-test-'));
 
 function startHost() {
-  const env = { ...process.env, SVD_YTDLP: join(root, 'tests', 'fake-ytdlp.js'), SVD_NOUPDATE: '1' };
+  const env = { ...process.env, SVD_YTDLP: join(root, 'tests', 'fake-ytdlp.js'), SVD_NOUPDATE: '1', SVD_GAP: '50' };
   const h = WIN
     ? spawn('cmd.exe', ['/d', '/s', '/c', `""${join(root, 'host', 'host.bat')}""`], { env, windowsVerbatimArguments: true })
     : spawn('sh', [join(root, 'host', 'host.sh')], { env });
@@ -174,6 +174,75 @@ test('host over native messaging', { timeout: 300000 }, async (t) => {
     sendMsg(h, { id: 'ds4', cmd: 'download', url: sf, rowId: ff.rows[0].id, subId: 's0', outDir: work });
     const r = await last(readUntil(h, 'ds4', ['error', 'done']));
     assert.ok(r.type === 'done' && r.subFailed === true, `video survives a failed subtitle: ${JSON.stringify(r)}`);
+  });
+
+  await t.test('playlist: list, download in order, pause, resume, repeat', async () => {
+    const pl = 'https://www.youtube.com/watch?v=goodvideo01&list=PLmixed';
+    sendMsg(h, { id: 'pl1', cmd: 'playlist', url: pl, cookies });
+    const list = await last(readUntil(h, 'pl1', ['playlist', 'error']));
+    assert.deepEqual(list.entries.map((e) => e.n), [1, 3, 4, 6], 'private and live videos are left out');
+    assert.equal(list.hidden, 2);
+    assert.ok(list.entries[0].id === undefined && list.presets[0].args === undefined, 'ids and args stay inside the host');
+    for (const bad of [{ picks: [1], presetId: '--exec=calc' }, { picks: [], presetId: 'v720' }, { picks: [2, 99], presetId: 'v720' }]) {
+      sendMsg(h, { id: 'plb', cmd: 'playlistDownload', url: pl, outDir: work, ...bad });
+      assert.equal((await last(readUntil(h, 'plb', ['done', 'error']))).code, 'badrow', JSON.stringify(bad));
+    }
+    const dir = join(work, 'List： ＂1⧸2＂ (720p)');
+    const start = (id) => sendMsg(h, { id, cmd: 'playlistDownload', url: pl, picks: [1, 3, 4, 6], presetId: 'v720', outDir: work, cookies });
+    start('pd');
+    await readUntil(h, 'pd', ['progress']);
+    const p = (await readUntil(h, 'pd', ['progress'])).at(-1);
+    assert.deepEqual([p.item, p.count], [1, 4]);
+    start('pd2');
+    assert.equal((await last(readUntil(h, 'pd2', ['done', 'error']))).code, 'running', 'the same folder is not written twice at once');
+    sendMsg(h, { id: 'x', cmd: 'pause', target: 'pd' });
+    assert.equal((await last(readUntil(h, 'pd', ['paused', 'error', 'done']))).type, 'paused');
+    assert.ok(existsSync(join(dir, '01 - T [slowvideo01].mp4.part')), 'pause keeps the part file');
+    assert.equal(recentCookieFiles().length, 0, 'pause leaves no cookie file');
+    sendMsg(h, { id: 'x', cmd: 'resume', target: 'pd' });
+    const seen = await readUntil(h, 'pd', ['done', 'error', 'paused']);
+    const done = seen.at(-1);
+    assert.equal(done.type, 'done', JSON.stringify(done));
+    assert.deepEqual([done.ok, done.count, done.file], [3, 4, dir]);
+    assert.deepEqual(done.failed, [{ n: 4, title: 'Locked', code: 'drm' }], 'one bad video does not stop the rest');
+    const second = seen.filter((m) => m.type === 'progress' && m.item === 2);
+    assert.ok(second[0].pct === 0 && second.at(-1).pct > 50, `the second of four starts at 0 and passes 50 on its own: ${second.map((m) => m.pct)}`);
+    assert.deepEqual(seen.filter((m) => m.type === 'progress').at(-1).failed, [3], 'says which place failed');
+    assert.ok(seen.some((m) => m.type === 'auth'), 'asks the browser for fresh cookies');
+    assert.deepEqual(readdirSync(dir).sort(), ['01 - T [slowvideo01].mp4', '03 - T [goodvideo01].mp4', '06 - T [goodvideo02].mp4']);
+    start('pd3');
+    const again = await readUntil(h, 'pd3', ['done', 'error']);
+    assert.equal(again.at(-1).ok, 3);
+    assert.ok(!again.some((m) => m.type === 'progress' && m.item !== 3), 'only the missing video is tried again');
+  });
+
+  await t.test('playlist: lost connection waits, cancel, empty and missing lists', async () => {
+    const pl = 'https://www.youtube.com/playlist?list=PLbroken';
+    sendMsg(h, { id: 'pb', cmd: 'playlist', url: pl });
+    await readUntil(h, 'pb', ['playlist', 'error']);
+    sendMsg(h, { id: 'pc', cmd: 'playlistDownload', url: pl, picks: [1, 2, 3, 4, 5], presetId: 'best', outDir: work });
+    const first = await readUntil(h, 'pc', ['paused', 'done', 'error']);
+    assert.deepEqual([first.at(-1).type, first.at(-1).code, first.at(-2).item], ['paused', 'network', 2], 'three failures in a row wait at the first of them');
+    sendMsg(h, { id: 'x', cmd: 'resume', target: 'pc' });
+    const end = await last(readUntil(h, 'pc', ['paused', 'done', 'error']));
+    assert.deepEqual([end.type, end.ok, end.failed.map((f) => f.n)], ['done', 2, [2, 3, 4]], 'a second round of the same failures is passed over');
+
+    const mixed = 'https://www.youtube.com/playlist?list=PLmixed';
+    sendMsg(h, { id: 'pe', cmd: 'playlistDownload', url: mixed, picks: [1, 6], presetId: 'v480', outDir: work });
+    await readUntil(h, 'pe', ['progress']);
+    await readUntil(h, 'pe', ['progress']);
+    sendMsg(h, { id: 'x', cmd: 'cancel', target: 'pe' });
+    assert.equal((await last(readUntil(h, 'pe', ['cancelled', 'done', 'error']))).type, 'cancelled');
+    assert.deepEqual(readdirSync(join(work, 'List： ＂1⧸2＂ (480p)')), [], 'cancel removes the part file');
+    await sleep(300);
+    assert.ok(!toolRunning(), 'cancel starts no next video');
+
+    sendMsg(h, { id: 'e1', cmd: 'playlist', url: 'https://www.youtube.com/playlist?list=PLempty' });
+    assert.equal((await last(readUntil(h, 'e1', ['playlist', 'error']))).code, 'emptylist');
+    sendMsg(h, { id: 'e2', cmd: 'playlist', url: 'https://www.youtube.com/playlist?list=PLmissing' });
+    assert.equal((await last(readUntil(h, 'e2', ['playlist', 'error']))).type, 'error');
+    sendMsg(h, { id: 'e3', cmd: 'playlist', url: 'https://www.youtube.com/watch?v=x&list=RDmix' });
+    assert.equal((await last(readUntil(h, 'e3', ['playlist', 'error']))).code, 'badurl');
   });
 
   await t.test('proxy and folder commands', async () => {

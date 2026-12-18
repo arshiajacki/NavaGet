@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "NavaGet",
-  "version": "1.4.3",
+  "version": "1.5.0",
   "description": "دانلود ویدیو از سایت‌های معروف با انتخاب کیفیت و فرمت. Download videos with your choice of quality and format.",
   "icons": {
     "16": "icons/icon16.png",
@@ -108,6 +108,48 @@
         "content.js"
       ],
       "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "ui/fonts/*.ttf"
+      ],
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://*.instagram.com/*",
+        "*://*.tiktok.com/*",
+        "*://*.facebook.com/*",
+        "*://*.fb.watch/*",
+        "*://*.x.com/*",
+        "*://*.twitter.com/*",
+        "*://*.reddit.com/*",
+        "*://*.twitch.tv/*",
+        "*://*.kick.com/*",
+        "*://*.vimeo.com/*",
+        "*://*.dailymotion.com/*",
+        "*://*.aparat.com/*",
+        "*://*.pinterest.com/*",
+        "*://*.pinterest.de/*",
+        "*://*.pinterest.nl/*",
+        "*://*.pinterest.co.uk/*",
+        "*://*.pinterest.fr/*",
+        "*://*.pinterest.ca/*",
+        "*://*.pinterest.se/*",
+        "*://*.pinterest.ch/*",
+        "*://*.pinterest.at/*",
+        "*://*.pinterest.dk/*",
+        "*://*.pinterest.es/*",
+        "*://*.pinterest.it/*",
+        "*://*.pinterest.pt/*",
+        "*://*.pinterest.ie/*",
+        "*://*.pinterest.com.au/*",
+        "*://*.pinterest.nz/*",
+        "*://*.pinterest.jp/*",
+        "*://*.pinterest.co.kr/*",
+        "*://*.pinterest.com.mx/*",
+        "*://*.pinterest.ru/*"
+      ]
     }
   ],
   "background": {

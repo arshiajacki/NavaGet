@@ -1,8 +1,9 @@
 // Native messaging host for Windows, macOS and Linux, run by the Deno that also serves yt-dlp's JS challenges.
 // stdout carries nothing but framed messages to the browser; anything else goes to stderr.
 import {
-  audioTracks, buildRows, cookieFileText, decodeMessages, encodeMessage, errorCode, fileFromLine, isPartFileOf,
-  isSafeUrl, lastError, parseProgressLine, subtitleArgs, subtitleTracks,
+  PLAYLIST_MAX, PLAYLIST_PRESETS, audioTracks, buildRows, cookieFileText, decodeMessages, encodeMessage, errorCode,
+  fileFromLine, folderName, isPartFileOf, isSafeUrl, lastError, parseProgressLine, playlistId, playlistInfo,
+  subtitleArgs, subtitleTracks,
 } from './core.js';
 
 const VERSION = '2.0.0';
@@ -26,6 +27,8 @@ const jobs = new Map();
 const paused = new Map();
 const rowsByUrl = new Map();
 const publicOnly = new Set();
+const playlists = new Map(); // list id -> what playlistInfo found
+const batches = new Map(); // id -> a playlist being downloaded, one video job after another
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -36,6 +39,9 @@ function send(obj) {
   while (off < frame.length) off += Deno.stdout.writeSync(frame.subarray(off));
 }
 const sendError = (id, code, detail = '') => send({ id, type: 'error', code, detail: String(detail).slice(0, 300) });
+// What a download has to say goes to the browser, or to the playlist it is part of.
+const report = (job, m) => (job.batch ? batchEvent(job.batch, m) : send({ id: job.id, ...m }));
+const reportError = (job, code, detail = '') => report(job, { type: 'error', code, detail: String(detail).slice(0, 300) });
 
 const exists = async (p) => { try { await Deno.stat(p); return true; } catch { return false; } };
 
@@ -199,7 +205,7 @@ async function removePartFiles(job) {
 }
 
 const newJob = (id, kind, msg) => ({ id, kind, msg, proc: null, lines: [], errors: [], cookieFile: null, file: null, dest: null,
-  stages: 1, stage: -1, lastFormat: null, pct: 0, lastSent: 0, state: 'running', row: null, outDir: null, subFailed: false, exit: 0 });
+  stages: 1, stage: -1, lastFormat: null, pct: 0, lastSent: 0, state: 'running', row: null, outDir: null, name: null, batch: null, subFailed: false, exit: 0 });
 
 // Runs one tool for a job to its end; never throws, so a crash reaches the browser as an error.
 async function run(job, cmd, args) {
@@ -222,7 +228,7 @@ async function run(job, cmd, args) {
   } catch (e) {
     jobs.delete(job.id);
     await clearTemp(job);
-    sendError(job.id, 'internal', e && e.message ? e.message : e);
+    reportError(job, 'internal', e && e.message ? e.message : e);
   }
 }
 
@@ -233,7 +239,7 @@ function downloadLine(job, line) {
   const d = line.match(/^\[download\] Destination: (.+)$/);
   if (d) { if (!job.dest || !/\.(srt|vtt|ttml|srv\d|json3)$/i.test(d[1])) job.dest = d[1]; return; }
   if (/^\[(Merger|VideoRemuxer|ExtractAudio|Metadata)\]/.test(line)) {
-    if (job.state === 'running') send({ id: job.id, type: 'progress', pct: 100, stage: 'finishing' });
+    if (job.state === 'running') report(job, { type: 'progress', pct: 100, stage: 'finishing' });
     return;
   }
   const p = parseProgressLine(line);
@@ -249,7 +255,7 @@ function downloadLine(job, line) {
   const now = Date.now();
   if (now - job.lastSent >= 250) {
     job.lastSent = now;
-    send({ id: job.id, type: 'progress', pct: job.pct, speed: p.speed, eta: p.eta, bytes: p.downloaded });
+    report(job, { type: 'progress', pct: job.pct, speed: p.speed, eta: p.eta, bytes: p.downloaded });
   }
 }
 
@@ -269,6 +275,18 @@ async function finish(job) {
   const err = job.errors.join('\n');
   await clearTemp(job);
   jobs.delete(job.id);
+
+  if (job.kind === 'playlist') {
+    if (job.exit !== 0) { sendError(job.id, errorCode(err), lastError(err)); return; }
+    const list = playlistInfo(JSON.parse(job.lines.join('')));
+    if (!list.entries.length) { sendError(job.id, 'emptylist'); return; }
+    if (playlists.size > 10) playlists.clear();
+    playlists.set(playlistId(job.msg.url), list);
+    send({ id: job.id, type: 'playlist', title: list.title, hidden: list.hidden, total: list.total, max: PLAYLIST_MAX,
+      entries: list.entries.map(({ n, title, duration }) => ({ n, title, duration })), presets: PLAYLIST_PRESETS.map(({ id, label }) => ({ id, label })) });
+    updateIfDue(job.msg);
+    return;
+  }
 
   if (job.kind === 'formats') {
     if (job.exit !== 0) {
@@ -297,33 +315,113 @@ async function finish(job) {
   }
 
   // download
-  if (job.state === 'cancelling') { await removePartFiles(job); send({ id: job.id, type: 'cancelled' }); return; }
+  if (job.state === 'cancelling') { await removePartFiles(job); report(job, { type: 'cancelled' }); return; }
   // Killed on purpose: its .part files stay, and resume starts yt-dlp again, which carries on from them.
-  if (job.state === 'pausing' && job.exit !== 0) { paused.set(job.id, job); send({ id: job.id, type: 'paused' }); return; }
+  if (job.state === 'pausing' && job.exit !== 0) { if (!job.batch) paused.set(job.id, job); report(job, { type: 'paused' }); return; }
   if (job.state === 'finalizing') {
     if (job.exit === 0 && (await exists(job.dest))) { await removePartFiles(job); send({ id: job.id, type: 'done', file: job.dest }); }
     else sendError(job.id, 'unknown', lastError(err));
     return;
   }
-  if (job.exit !== 0) { sendError(job.id, errorCode(err), lastError(err)); return; }
+  if (job.exit !== 0) { reportError(job, errorCode(err), lastError(err)); return; }
   if (!job.file) job.file = job.dest;
+  // yt-dlp ends well without a file when --match-filters turned the video down: it went live after the list was read.
+  if (job.batch && !job.file) { reportError(job, 'noformats'); return; }
   if (job.file && /\.vtt$/i.test(job.file)) {
     const srt = job.file.replace(/\.vtt$/i, '.srt');
     if (await exists(srt)) job.file = srt;
   }
-  send({ id: job.id, type: 'done', file: job.file, subFailed: job.subFailed });
+  report(job, { type: 'done', file: job.file, subFailed: job.subFailed });
 }
 
 async function startDownload(job) {
   const row = job.row;
   if (row.args.join(' ').includes('+')) job.stages = 2;
   const tpl = 'download:svd|%(info.format_id)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s';
-  const name = `%(title)s [%(id)s]${row.fileLabel ? ` ${row.fileLabel.replaceAll('%', '%%')}` : ''}.%(ext)s`;
+  const name = job.name || `%(title)s [%(id)s]${row.fileLabel ? ` ${row.fileLabel.replaceAll('%', '%%')}` : ''}.%(ext)s`;
   const args = [...await baseArgs(job.msg, job), ...row.args, '--windows-filenames', '--trim-filenames', '180', '--embed-metadata',
     '--newline', '--progress', '--no-quiet', '--progress-template', tpl, '--print', 'after_move:svdfile|%(filepath)s',
     '-P', job.outDir, '-o', name, '--', String(job.msg.url)];
   jobs.set(job.id, job);
   run(job, YTDLP, args);
+}
+
+// pct is the running video's own; item is its place among the chosen ones, and failed the places that did not work.
+const progressOf = (b) => ({ id: b.id, type: 'progress', pct: b.pct, item: b.pos + 1, count: b.items.length, itemTitle: b.items[b.pos].title,
+  failed: b.failed.map((f) => f.pos + 1) });
+
+// Downloads the video at b.pos. One at a time with a gap, as yt-dlp advises: YouTube limits accounts that hurry.
+async function batchNext(b, gap) {
+  b.job = null;
+  b.pct = 0;
+  // Already there from an earlier run, so a repeated playlist only fetches what is missing.
+  while (b.pos < b.items.length && b.have.some((f) => f.endsWith(`[${b.items[b.pos].id}].${b.preset.ext}`))) b.pos++;
+  if (b.pos >= b.items.length) {
+    batches.delete(b.id);
+    const ok = b.items.length - b.failed.length;
+    if (!ok) sendError(b.id, b.failed.at(-1).code, b.failed.at(-1).detail);
+    else send({ id: b.id, type: 'done', file: b.dir, ok, count: b.items.length, failed: b.failed.slice(0, 50).map(({ n, title, code }) => ({ n, title, code })) });
+    return;
+  }
+  send(progressOf(b));
+  if (gap && b.state === 'running') {
+    // Cookies change during a long playlist, so the browser is asked for today's; 'auth' answers into b.msg.
+    send({ id: b.id, type: 'auth' });
+    await new Promise((r) => { b.wake = r; setTimeout(r, env('SVD_GAP') ? Number(env('SVD_GAP')) : 5000 + Math.random() * 5000); });
+    b.wake = null;
+  }
+  if (b.state === 'cancelling') { batches.delete(b.id); send({ id: b.id, type: 'cancelled' }); return; }
+  if (b.state === 'pausing') { b.state = 'paused'; send({ id: b.id, type: 'paused' }); return; }
+  const it = b.items[b.pos];
+  const job = newJob(`${b.id}-${it.n}`, 'download', { ...b.msg, url: `https://www.youtube.com/watch?v=${it.id}` });
+  // Short enough for Windows' 260-character paths inside the folder, and for Linux' 255-byte names.
+  job.name = `${String(it.n).padStart(b.pad, '0')} - %(title)${WIN ? '.80s' : '.150B'} [%(id)s].%(ext)s`;
+  job.row = { args: [...b.preset.args, '--match-filters', '!is_live & live_status!=is_upcoming'], live: false };
+  job.outDir = b.dir;
+  job.batch = b;
+  b.job = job;
+  try { await startDownload(job); } catch (e) { batches.delete(b.id); sendError(b.id, 'internal', e.message); return; }
+  // A stop that came while the job was being set up found nothing to kill.
+  if (b.state !== 'running' && job.state === 'running') { job.state = b.state; await stopTree(job.proc); }
+}
+
+// The running video, or the wait before it, notices b.state and ends the batch that way.
+async function stopBatch(b, state) {
+  b.state = state;
+  if (b.wake) { b.wake(); return; }
+  if (b.job && jobs.has(b.job.id)) { b.job.state = state; await stopTree(b.job.proc); }
+}
+
+async function batchEvent(b, m) {
+  if (m.type === 'progress') {
+    b.pct = m.pct;
+    send({ ...progressOf(b), speed: m.speed, bytes: m.bytes, stage: m.stage });
+    return;
+  }
+  if (m.type === 'cancelled') { batches.delete(b.id); send({ id: b.id, type: 'cancelled' }); return; }
+  if (m.type === 'paused') { b.state = 'paused'; send({ id: b.id, type: 'paused' }); return; }
+  if (m.type === 'done') b.streak = 0;
+  else {
+    b.failed.push({ ...b.items[b.pos], pos: b.pos, code: m.code, detail: m.detail });
+    // The connection or the login is gone, not the video: wait for the user, then try these again.
+    b.streak = ['network', 'login', 'busy'].includes(m.code) ? b.streak + 1 : 0;
+    // Once per place: if the same three fail again after that, they really cannot be had, and the rest goes on.
+    const from = b.streak >= 3 ? b.failed.at(-3).pos : -1;
+    if (b.streak >= 3) b.streak = 0;
+    if (from >= 0 && from !== b.stoppedAt && b.state === 'running') {
+      b.stoppedAt = from;
+      b.failed.splice(-3);
+      b.pos = from;
+      b.pct = 0;
+      b.job = null;
+      b.state = 'paused';
+      send(progressOf(b));
+      send({ id: b.id, type: 'paused', code: m.code });
+      return;
+    }
+  }
+  b.pos++;
+  await batchNext(b, true);
 }
 
 async function updateIfDue(msg) {
@@ -394,8 +492,49 @@ async function handle(msg) {
       await startDownload(job);
       return;
     }
+    case 'playlist': {
+      const list = playlistId(msg.url);
+      if (!list) { sendError(id, 'badurl'); return; }
+      const job = newJob(id, 'playlist', msg);
+      jobs.set(id, job);
+      run(job, YTDLP, [...await baseArgs(msg, job), '--flat-playlist', '--playlist-end', String(PLAYLIST_MAX), '-J', '--', `https://www.youtube.com/playlist?list=${list}`]);
+      return;
+    }
+    case 'playlistDownload': {
+      const list = playlists.get(playlistId(msg.url));
+      const preset = PLAYLIST_PRESETS.find((p) => p.id === String(msg.presetId));
+      const picks = new Set(Array.isArray(msg.picks) ? msg.picks : []);
+      const items = list ? list.entries.filter((e) => picks.has(e.n)) : [];
+      if (!preset || !items.length) { sendError(id, 'badrow'); return; }
+      const out = String(msg.outDir || '') || await defaultFolder();
+      if (!isAbsolute(out)) { sendError(id, 'badfolder'); return; }
+      const dir = join(out.replace(/(.)[\\/]$/, '$1'), folderName(list.title, preset.label || 'best'));
+      if ([...batches.values()].some((b) => b.dir === dir)) { sendError(id, 'running'); return; }
+      const b = { id, msg, preset, items, dir, pad: Math.max(2, String(list.entries.at(-1).n).length), have: [], pos: 0, pct: 0, failed: [], streak: 0, stoppedAt: -1, state: 'running', job: null, wake: null };
+      batches.set(id, b);
+      try {
+        await Deno.mkdir(dir, { recursive: true });
+        for await (const e of Deno.readDir(dir)) if (e.isFile) b.have.push(e.name);
+      } catch (e) { batches.delete(id); sendError(id, 'badfolder', e.message); return; }
+      await batchNext(b, false);
+      return;
+    }
+    case 'auth': {
+      const b = batches.get(String(msg.target));
+      if (b) b.msg = { ...b.msg, cookies: msg.cookies, proxy: msg.proxy };
+      return;
+    }
     case 'cancel': {
       const t = String(msg.target);
+      const b = batches.get(t);
+      if (b) {
+        if (b.state === 'paused') {
+          batches.delete(t);
+          if (b.job) await removePartFiles(b.job);
+          send({ id: t, type: 'cancelled' });
+        } else await stopBatch(b, 'cancelling');
+        return;
+      }
       const job = jobs.get(t);
       if (job) { job.state = 'cancelling'; await stopTree(job.proc); }
       else if (paused.has(t)) {
@@ -406,12 +545,23 @@ async function handle(msg) {
       return;
     }
     case 'pause': {
+      const b = batches.get(String(msg.target));
+      if (b) { if (b.state === 'running') await stopBatch(b, 'pausing'); return; }
       const job = jobs.get(String(msg.target));
       if (job && job.kind === 'download' && job.state === 'running' && !job.row.live) { job.state = 'pausing'; await stopTree(job.proc); }
       return;
     }
     case 'resume': {
       const t = String(msg.target);
+      const b = batches.get(t);
+      if (b) {
+        if (b.state !== 'paused') return;
+        b.state = 'running';
+        send({ id: b.id, type: 'auth' });
+        await sleep(300); // long enough for the browser's answer; without one the old cookies still do
+        await batchNext(b, false);
+        return;
+      }
       const job = paused.get(t);
       // A host that restarted has forgotten the job; the panel then offers the list again, and the same row resumes the .part.
       if (!job) { sendError(t, 'badrow'); return; }

@@ -85,6 +85,15 @@ test('sites: page urls', () => {
   assert.equal(url('reddit', 'https://www.reddit.com/r/a/comments/b/c/'), 'https://www.reddit.com/r/a/comments/b/c/');
 });
 
+test('sites: the playlist an address belongs to', () => {
+  const list = 'https://www.youtube.com/playlist?list=PLab_-1';
+  assert.equal(SVD.playlistUrl(list), list);
+  assert.equal(SVD.playlistUrl('https://www.youtube.com/watch?v=x&list=PLab_-1&index=2'), list);
+  assert.equal(SVD.playlistUrl('https://m.youtube.com/watch?v=x&list=PLab_-1'), list);
+  for (const none of ['https://www.youtube.com/watch?v=x', 'https://www.youtube.com/watch?v=x&list=RDx', 'https://www.aparat.com/v/x?list=PLab', 'https://notyoutube.com/playlist?list=PLab',
+    'https://www.youtube.com/playlist?list=a%20b']) assert.equal(SVD.playlistUrl(none), null, none);
+});
+
 test('sites: feeds use the link around the video', () => {
   const url = (id, u, v) => SVD.SITES.find((s) => s.id === id).findVideoUrl(v, loc(u));
   assert.equal(url('instagram', 'https://www.instagram.com/', videoIn('article', ['https://www.instagram.com/someone/', 'https://www.instagram.com/reel/XY/'])), 'https://www.instagram.com/reel/XY/');

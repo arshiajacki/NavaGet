@@ -14,7 +14,7 @@
   const CSS = `
     :host{all:initial}
     .wrap{position:fixed;inset:0 auto auto 0;width:0;height:0;z-index:2147483647}
-    .pill{position:fixed;display:inline-flex;align-items:stretch;background:#f4f7f6;color:#d9480f;border:1px solid #9fb2ad;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.35);font:700 14px/1.6 "Segoe UI",Tahoma,Arial,sans-serif;white-space:nowrap;overflow:hidden}
+    .pill{position:fixed;display:inline-flex;align-items:stretch;background:#f4f7f6;color:#d9480f;border:1px solid #9fb2ad;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.35);font:700 14px/1.6 Vazirmatn,"Segoe UI",Tahoma,Arial,sans-serif;white-space:nowrap;overflow:hidden}
     .pill button{background:none;border:0;color:inherit;font:inherit;cursor:pointer}
     .go{display:inline-flex;align-items:center;gap:8px;padding:3px 12px}
     .go i{width:0;height:0;border-block:6px solid transparent;border-left:10px solid #2f9e44}
@@ -25,6 +25,11 @@
     .panel .svd{padding:14px}
     [hidden]{display:none!important}
   ` + SVD.PANEL_CSS;
+
+  // Read only when the button is first drawn. A page that refuses it leaves the system font.
+  for (const [file, weight] of [['Regular', '400 500'], ['Bold', '600 700']]) {
+    document.fonts.add(new FontFace('Vazirmatn', `url(${chrome.runtime.getURL(`ui/fonts/Vazirmatn-${file}.ttf`)})`, { weight }));
+  }
 
   const host = document.createElement('div');
   host.id = 'svd-overlay';
@@ -101,6 +106,7 @@
     const pct = s.view === 'done' ? 100 : Math.max(0, Math.min(100, s.pct || 0));
     if (s.view === 'done') label.textContent = `${SVD.t(lang, 'saved')} ✓`;
     else if (s.view === 'paused') label.textContent = `${SVD.t(lang, 'paused')} · ${SVD.formatPct(pct, lang)}`;
+    else if (s.item) label.textContent = `${SVD.t(lang, 'downloading')} ${SVD.digits(s.item, lang)} ${SVD.t(lang, 'of')} ${SVD.digits(s.count, lang)}`;
     else label.textContent = s.live ? SVD.t(lang, 'recording') : `${SVD.t(lang, 'downloading')} ${SVD.formatPct(pct, lang)}`;
     pill.style.backgroundImage = s.live ? '' : `linear-gradient(to ${lang === 'fa' ? 'left' : 'right'}, #c9ece2 ${pct}%, transparent ${pct}%)`;
   }
@@ -121,11 +127,11 @@
 
   function onPanelState(s) {
     // Picking a quality folds the panel into the button; the download goes on.
-    if (s.view === 'running' && lastView === 'list') collapse();
+    if (s.view === 'running' && (lastView === 'list' || lastView === 'playlist')) collapse();
     lastView = s.view;
     clearTimeout(doneTimer);
-    // An error, or a video saved without its subtitle, needs reading, so the panel opens for it.
-    if (collapsed && (s.view === 'error' || (s.view === 'done' && s.subFailed))) expand();
+    // An error, a stopped playlist, or anything saved incompletely needs reading, so the panel opens for it.
+    if (collapsed && (s.view === 'error' || (s.view === 'paused' && s.code) || (s.view === 'done' && s.subFailed))) expand();
     if (collapsed && s.view === 'cancelled') { closePanel(); return; }
     if (collapsed && s.view === 'done') doneTimer = setTimeout(() => { if (collapsed) closePanel(); }, 6000);
     showOnPill(s);
@@ -147,7 +153,7 @@
     closePanel();
     panelEl.hidden = false;
     goBtn.setAttribute('aria-expanded', 'true');
-    panel = SVD.createPanel(panelEl, { url: targetUrl, lang, onClose: closePanel, onMinimize: collapse, onState: onPanelState });
+    panel = SVD.createPanel(panelEl, { url: targetUrl, playlistUrl: SVD.playlistUrl(location.href), lang, onClose: closePanel, onMinimize: collapse, onState: onPanelState });
     placeOverlay();
   }
 

@@ -1,7 +1,7 @@
 :root{--bg:#f1f5f3;--surface:#fff;--fg:#12211e;--muted:#536661;--line:#ccd8d4;--accent:#0a7560;--accent-fg:#fff;--soft:#d9efe9;--bad:#ad2f25;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1716;--surface:#16211f;--fg:#e7f0ee;--muted:#9fb2ad;--line:#2d3d39;--accent:#42cfae;--accent-fg:#06211b;--soft:#163a32;--bad:#ff8a7e;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.7 "Segoe UI",Tahoma,Arial,sans-serif}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.7 Vazirmatn,"Segoe UI",Tahoma,Arial,sans-serif}
 main{max-width:620px;margin:0 auto;padding:28px 16px 48px;display:grid;gap:16px}
 h1{font-size:24px;margin:0;line-height:1.3}
 h2{font-size:17px;margin:0;line-height:1.4}

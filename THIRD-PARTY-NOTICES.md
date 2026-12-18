@@ -14,4 +14,6 @@ FFmpeg builds in the packages, with the build scripts and exact sources each one
 - macOS: [Martin Riedl's FFmpeg builds](https://ffmpeg.martin-riedl.de)
 - Linux: [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds)
 
+The extension's interface uses the [Vazirmatn](https://github.com/rastikerdar/vazirmatn) font by Saber Rastikerdar, unchanged, under the [SIL Open Font License 1.1](extension/ui/fonts/OFL.txt).
+
 NavaGet runs these programs as separate processes and does not link to them. If you need the source of the exact FFmpeg build in a release and cannot get it from the links above, open an issue and it will be provided.

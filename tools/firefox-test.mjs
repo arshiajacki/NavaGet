@@ -125,11 +125,15 @@ try {
   check('find ports reaches the helper', !!ports, ports);
   await run(`const o = document.getElementById('outDir'); o.value = ${JSON.stringify(saveDir)}; o.dispatchEvent(new Event('change')); await new Promise((f) => setTimeout(f, 300)); return true;`);
 
+  // Loaded by the page itself, so a site's font rules could refuse it.
+  const FONT = `const f = [...document.fonts].filter((x) => /Vazirmatn/.test(x.family)); if (f.length !== 2) return f.length + ' faces'; return (await Promise.all(f.map((x) => x.load().then(() => x.status, String)))).join(' ');`;
   // Aparat goes direct, so this needs neither a proxy nor a login.
   await go(APARAT);
   const pill = await waitFor(`${SHADOW} const p = r?.querySelector('.pill'); return p && !p.hidden ? getComputedStyle(p).position : null;`, 30);
   check('button appears on aparat', !!pill);
   check('button styles survive the site CSP', pill === 'fixed', pill);
+  const font = await run(FONT);
+  check('our font loads on aparat', font === 'loaded loaded', font);
   await run(`${SHADOW} r.querySelector('button.go').click(); return true;`);
   const rows = await waitFor(`${SHADOW} const e = r.querySelector('.svd-err'); if (e) return { err: e.textContent, detail: r.querySelector('.svd-detail')?.textContent }; const n = r.querySelectorAll('.svd-row'); return n.length ? { count: n.length } : null;`, 60);
   check('format list loads', rows && rows.count > 0, JSON.stringify(rows));
@@ -184,6 +188,8 @@ try {
   await go(YOUTUBE);
   const ytPill = await waitFor(`${SHADOW} const p = r?.querySelector('.pill'); return p && !p.hidden ? getComputedStyle(p).position : null;`, 30);
   check('button appears on youtube with styles', ytPill === 'fixed', ytPill);
+  const ytFont = await run(FONT);
+  check('our font loads on youtube', ytFont === 'loaded loaded', ytFont);
   await run(`${SHADOW} r.querySelector('button.go').click(); return true;`);
   const yt = await waitFor(`${SHADOW} const e = r.querySelector('.svd-err'); if (e) return { err: e.textContent, detail: r.querySelector('.svd-detail')?.textContent }; const n = r.querySelectorAll('.svd-row'); return n.length ? { count: n.length, route: r.querySelector('.svd-route')?.textContent } : null;`, 90);
   check('youtube format list loads through the proxy route', yt && yt.count > 0, JSON.stringify(yt));

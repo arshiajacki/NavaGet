@@ -322,3 +322,46 @@ export function isPartFileOf(name, dest) {
   const stem = `${base.replace(/\.[^.]*$/, '').replace(/\.f[\w-]+$/i, '')}.`;
   return name.startsWith(stem) && /(\.part|\.ytdl|-Frag\d+(\.part)?|\.part-Frag\d+(\.part)?|\.f[\w-]+\.\w+)$/i.test(name);
 }
+
+// The list id in a YouTube address, or ''. "RD..." lists are endless mixes YouTube makes up for each visitor.
+export function playlistId(url) {
+  if (!isSafeUrl(url)) return '';
+  const u = new URL(url);
+  if (!/(^|\.)youtube\.com$|^youtu\.be$/.test(u.hostname)) return '';
+  const id = u.searchParams.get('list') || '';
+  return /^[\w-]{2,64}$/.test(id) && !id.startsWith('RD') ? id : '';
+}
+
+// One quality for a whole playlist. yt-dlp takes the asked quality, or the next one below it; lang keeps the
+// original track ahead of auto-dubs.
+const playlistVideo = (res) => ['-f', 'bv+ba/b', '-S', `${res},vcodec:h264,acodec:aac,lang`, '--merge-output-format', 'mp4', '--remux-video', 'mp4'];
+const playlistAudio = (sort, codec) => ['-f', 'ba/b', '-S', sort, '-x', '--audio-format', codec, '--audio-quality', '0'];
+export const PLAYLIST_PRESETS = [
+  { id: 'best', label: '', ext: 'mp4', args: playlistVideo('res') },
+  ...[1080, 720, 480, 360].map((q) => ({ id: `v${q}`, label: `${q}p`, ext: 'mp4', args: playlistVideo(`res:${q}`) })),
+  { id: 'mp3', label: 'MP3', ext: 'mp3', args: playlistAudio('lang', 'mp3') },
+  { id: 'm4a', label: 'M4A', ext: 'm4a', args: playlistAudio('lang,acodec:aac', 'm4a') },
+];
+
+// shortcut: only the first 1000 videos, so the list fits Chrome's 1 MB message; send it in pages if someone needs more.
+export const PLAYLIST_MAX = 1000;
+
+// From yt-dlp's flat playlist: the videos that can be downloaded, each with its place in the playlist.
+export function playlistInfo(info) {
+  const all = (info.entries || []).slice(0, PLAYLIST_MAX);
+  const entries = [];
+  all.forEach((e, i) => {
+    if (!e || !/^[\w-]{11}$/.test(str(e.id)) || /^\[(Private|Deleted) video\]$/.test(str(e.title))) return;
+    if (/^is_(live|upcoming)$/.test(str(e.live_status))) return; // a live stream would never end
+    entries.push({ n: i + 1, id: e.id, title: (str(e.title) || e.id).slice(0, 120), duration: num(e.duration) || null });
+  });
+  return { title: str(info.title).slice(0, 200), entries, hidden: all.length - entries.length, total: Math.max(num(info.playlist_count), all.length) };
+}
+
+// A playlist title as one folder name. Look-alikes replace what Windows forbids, and "%" and "$", which yt-dlp
+// would expand as variables.
+const LOOKALIKE = { '/': '⧸', '\\': '⧹', ':': '：', '*': '＊', '?': '？', '"': '＂', '<': '＜', '>': '＞', '|': '｜', '%': '％', $: '＄' };
+export function folderName(title, label) {
+  const clean = str(title).replace(/[/\\:*?"<>|%$]/g, (c) => LOOKALIKE[c]).replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ');
+  return `${[...clean].slice(0, 60).join('').trim() || 'playlist'} (${label})`;
+}

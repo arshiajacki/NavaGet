@@ -106,6 +106,14 @@
 
   const hostMatches = (host, domain) => host === domain || host.endsWith(`.${domain}`);
 
+  // The YouTube playlist an address belongs to, or null. "RD..." lists are endless mixes; the helper refuses them too.
+  SVD.playlistUrl = (url) => {
+    const u = new URL(url);
+    const list = u.searchParams.get('list') || '';
+    if (!(hostMatches(u.hostname, 'youtube.com') || u.hostname === 'youtu.be') || !/^[\w-]{2,64}$/.test(list) || list.startsWith('RD')) return null;
+    return `https://www.youtube.com/playlist?list=${list}`;
+  };
+
   SVD.SITES = SITES;
   SVD.siteForHost = (host) => SITES.find((s) => s.domains.some((d) => hostMatches(host, d))) || null;
   SVD.hostMatches = hostMatches;

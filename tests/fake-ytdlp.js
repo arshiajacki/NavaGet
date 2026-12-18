@@ -2,7 +2,8 @@
 // picks the behaviour.
 const args = Deno.args;
 const url = args[args.length - 1];
-const mode = url.split('/').pop();
+const watch = url.match(/^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})$/); // a playlist's video; its id says how it goes
+const mode = watch ? '' : url.split('/').pop();
 const out = (s) => console.log(s);
 const err = (s) => console.error(s);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -22,6 +23,19 @@ if (args.includes('--cookies')) {
 }
 if (mode === 'cookiefail' && args.includes('--cookies')) { err('ERROR: [facebook] 1: Cannot parse data'); Deno.exit(1); }
 
+if (args.includes('--flat-playlist')) {
+  const e = (id, title, more = {}) => ({ id, title, duration: 60, live_status: null, ...more });
+  const lists = {
+    PLmixed: [e('slowvideo01', 'Slow'), e('privatevid1', '[Private video]', { duration: null }), e('goodvideo01', 'A/B: 100%'), e('drmvideo001', 'Locked'), e('livevideo01', 'Now', { live_status: 'is_live' }), e('goodvideo02', 'Last')],
+    PLbroken: [e('goodvideo01', 'one'), e('netvideo001', 'two'), e('netvideo002', 'three'), e('netvideo003', 'four'), e('goodvideo02', 'five')],
+    PLempty: [e('deletedvid1', '[Deleted video]')],
+  };
+  const list = lists[new URL(url).searchParams.get('list')];
+  if (!list) { err('ERROR: [youtube:tab] The playlist does not exist.'); Deno.exit(1); }
+  out(JSON.stringify({ _type: 'playlist', title: 'List: "1/2"', playlist_count: list.length, entries: list }));
+  Deno.exit(0);
+}
+
 if (args.includes('-J')) {
   if (mode === 'fail') { err('ERROR: Connection refused'); Deno.exit(1); }
   if (mode === 'noisy') for (let i = 0; i < 3000; i++) err('WARNING: padding padding padding padding padding padding padding');
@@ -40,6 +54,21 @@ if (args.includes('--skip-download')) {
 }
 if (mode === 'subsfail') err("WARNING: Unable to download video subtitles for 'en': HTTP Error 429: Too Many Requests");
 
+if (watch) {
+  const id = watch[1];
+  const file = `${dir}${sep}${opt('-o').replace(/%\(title\)\.\w+/, 'T').replace('%(id)s', id).replace('%(ext)s', 'mp4')}`;
+  out(`[download] Destination: ${file}`);
+  if (id.startsWith('drm')) { err('ERROR: [youtube] x: This video is DRM protected'); Deno.exit(1); }
+  if (id.startsWith('net')) { err('ERROR: [youtube] x: Connection refused'); Deno.exit(1); }
+  const resumed = (() => { try { return Deno.statSync(`${file}.part`).isFile; } catch { return false; } })();
+  Deno.writeTextFileSync(`${file}.part`, 'partial');
+  // Slow the first time, so a test can pause it; the .part file it left makes the second run quick.
+  const steps = id.startsWith('slow') && !resumed ? 300 : 2;
+  for (let i = 1; i <= steps; i++) { out(`svd|137|${i}|${steps}|NA|1000|5`); await sleep(600 / Math.min(steps, 6)); }
+  Deno.renameSync(`${file}.part`, file);
+  out(`svdfile|${file}`);
+  Deno.exit(0);
+}
 const dest = `${dir}${sep}fake [x].mp4`;
 out(`[download] Destination: ${dest}`);
 if (mode === 'exists') { out(`[download] ${dest} has already been downloaded`); Deno.exit(0); }

@@ -24,6 +24,7 @@ Under the hood it is a browser extension talking to a small helper program that 
 - **Audio only.** MP3, M4A or OPUS in one click.
 - **Audio track and subtitles.** Picks the original language by default instead of an auto-dubbed track, and lets you choose another. Subtitles download as `.srt`, with the video or on their own.
 - **Downloads keep going.** Leave the page or open another video: the download continues in the background. Pause, resume or cancel from the toolbar icon, which shows the progress.
+- **Whole YouTube playlists.** Open a video inside a playlist, or click the toolbar icon on the playlist page: choose the videos, pick one quality for all, and they are saved one by one, numbered, in a folder named after the playlist. Running it again downloads only what is missing.
 - **Live streams.** Record a live stream and stop it when you like; what was recorded is saved as MP4.
 - **Your logins work.** For videos that need a sign-in, NavaGet can use the browser's session for that site, after you allow it.
 - **Made for restricted networks.** Sends downloads through your VPN or proxy (SOCKS5 or HTTP, with a port finder), while chosen sites, such as Iranian ones, go direct.

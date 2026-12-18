@@ -5,7 +5,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync } from 'node:fs';
 import { decodeMessages, encodeMessage } from '../../host/core.js';
 const work = mkdtempSync('/tmp/svdp-');
-const h = spawn('sh', ['host/host.sh'], { env: { ...process.env, SVD_YTDLP: `${process.cwd()}/tests/fake-ytdlp.js`, SVD_NOUPDATE: '1' } });
+const h = spawn('sh', ['host/host.sh'], { env: { ...process.env, SVD_YTDLP: `${process.cwd()}/tests/fake-ytdlp.js`, SVD_NOUPDATE: '1', SVD_GAP: '50' } });
 const inbox = [];
 let buf = new Uint8Array(0);
 h.stdout.on('data', (c) => { const j = new Uint8Array(buf.length + c.length); j.set(buf); j.set(c, buf.length); const r = decodeMessages(j); buf = r.rest.slice(); inbox.push(...r.messages); });
@@ -33,6 +33,18 @@ check('cancel answered', (await until('d1', ['cancelled', 'error'])).type === 'c
 await sleep(500);
 check('cancel kills the tool', !running());
 check('cancel removes the part file', !existsSync(part));
+const pl = 'https://www.youtube.com/playlist?list=PLmixed';
+send({ id: 'l', cmd: 'playlist', url: pl });
+check('playlist is listed', (await until('l', ['playlist', 'error'])).entries?.length === 4);
+send({ id: 'pd', cmd: 'playlistDownload', url: pl, picks: [1, 3], presetId: 'v720', outDir: work });
+for (let pct = 0; !pct;) { const m = await until('pd', ['progress', 'error']); if (m.type !== 'progress') break; pct = m.bytes; }
+send({ id: 'pp', cmd: 'pause', target: 'pd' });
+check('playlist pauses', (await until('pd', ['paused', 'error'])).type === 'paused');
+await sleep(500);
+check('playlist pause stops the tool', !running());
+send({ id: 'pr', cmd: 'resume', target: 'pd' });
+const pd = await until('pd', ['done', 'error']);
+check('playlist finishes after resume', pd.type === 'done' && pd.ok === 2 && existsSync(`${pd.file}/03 - T [goodvideo01].mp4`));
 send({ id: 'd2', cmd: 'download', url: 'https://fake/slow', rowId, outDir: work });
 await until('d2', ['progress']);
 send({ id: 'p', cmd: 'pause', target: 'd2' });

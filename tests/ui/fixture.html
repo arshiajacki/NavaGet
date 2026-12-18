@@ -42,7 +42,23 @@ function fakePort() {
             { id: 'r2', quality: '1080p', ext: 'WEBM', tag: 'vp9', kind: 'video', live: false, sizeBytes: 251658240 },
             { id: 'r3', quality: '1080p', ext: 'MKV', tag: 'av1', kind: 'video', live: false, sizeBytes: 207618048 },
             { id: 'r4', quality: '', ext: 'MP3', tag: 'audio', kind: 'audio', live: false, sizeBytes: 18874368 },
+            // more=1: a full list, as on YouTube
+            ...(params.get('more') ? [480, 360, 240, 144].map((q, i) => ({ id: `r${i + 5}`, quality: `${q}p`, ext: 'MP4', tag: 'h264', kind: 'video', live: false, sizeBytes: q * 4e5 })) : []),
           ] });
+      }
+      if (m.cmd === 'playlist') {
+        if (params.get('plerr')) return emit({ id: m.id, type: 'error', code: params.get('plerr'), detail: 'ERROR: raw detail' });
+        const n = Number(params.get('n')) || 16;
+        emit({ id: m.id, type: 'playlist', title: 'Essence of linear algebra', hidden: 2, total: n >= 1000 ? 1400 : n + 2, max: 1000, route: { kind: 'proxy', address: '127.0.0.1:10808' },
+          entries: Array.from({ length: n }, (_, i) => ({ n: i + 1, title: i % 3 ? `Chapter ${i + 1}: <b>Linear</b> combinations, span, and basis vectors` : `قسمت ${i + 1} از دوره`, duration: 600 + i })),
+          presets: [['best', ''], ['v1080', '1080p'], ['v720', '720p'], ['v480', '480p'], ['v360', '360p'], ['mp3', 'MP3'], ['m4a', 'M4A']].map(([id, label]) => ({ id, label })) });
+      }
+      if (m.cmd === 'playlistDownload') {
+        const count = m.picks.length;
+        emit({ id: m.id, type: 'progress', pct: 64, item: Math.min(Number(params.get('at')) || 5, count), count, failed: count > 3 ? [4] : [], itemTitle: 'Chapter 5: Linear combinations', speed: 8808038 }, 60);
+        if (params.get('plend') === 'run') setInterval(() => listeners.forEach((f) => f({ id: m.id, type: 'progress', pct: 64, item: Math.min(Number(params.get('at')) || 5, count), count, failed: [4], speed: 8808038 })), 300);
+        if (params.get('plend') === 'stop') emit({ id: m.id, type: 'paused', code: 'network' }, 200);
+        if (params.get('plend') === 'done') emit({ id: m.id, type: 'done', file: 'C:\\Users\\me\\Downloads\\Essence of linear algebra (720p)', ok: count - 1, count, failed: [{ n: 4, title: 'Chapter 4', code: 'drm' }] }, 200);
       }
       if (m.cmd === 'download') {
         if (params.get('live') === '1') { emit({ id: m.id, type: 'progress', bytes: 2048 }); window.liveId = m.id; return; }
@@ -65,7 +81,7 @@ function fakePort() {
   return port;
 }
 window.chrome = {
-  runtime: { id: 'fixture', connect: fakePort, lastError: null, onMessage: { addListener(f) { window.statusListener = f; } } },
+  runtime: { id: 'fixture', getURL: (p) => `/extension/${p}`, connect: fakePort, lastError: null, onMessage: { addListener(f) { window.statusListener = f; } } },
   i18n: { getUILanguage: () => params.get('lang') || 'fa' },
   storage: { local: { get: async () => ({ settings: { lang: params.get('lang') || 'fa' } }) }, onChanged: { addListener() {} } },
 };
@@ -73,6 +89,9 @@ window.chrome = {
 </script>
 <script src="../../extension/lib/sites.js"></script>
 <script>
+  SVD.openShadowForTests = true;
+  // pl=1: as if the video were opened inside a playlist.
+  if (params.get('pl')) SVD.playlistUrl = () => 'https://www.youtube.com/playlist?list=PLfixture';
   // The fixture runs on localhost, so give it its own site entry with a stable URL per video.
   SVD.SITES.push({ id: 'fixture', domains: ['127.0.0.1', 'localhost'], findVideoUrl: (v, loc) => {
     const a = v.closest('article')?.querySelector('a');

@@ -36,6 +36,12 @@
       subtitles: 'زیرنویس', noSubs: 'بدون زیرنویس', subsOnly: 'فقط زیرنویس', autoSub: 'خودکار',
       subFailed: 'ویدیو ذخیره شد، ولی زیرنویس دانلود نشد.',
       err_busy: 'سایت فعلاً درخواست زیادی گرفته است. چند دقیقه بعد دوباره امتحان کن.',
+      plVideo: 'این ویدیو', plWhole: 'کل پلی‌لیست', plReading: 'در حال خواندن پلی‌لیست…', plQuality: 'کیفیت', plBest: 'بهترین کیفیت',
+      plAll: 'انتخاب همه', of: 'از', plVideo1: 'ویدیو', plVideos: 'ویدیو', plStart: 'دانلود', plRunning: 'در حال دانلود پلی‌لیست:', plQueued: 'در صف', plStarting: 'در حال شروع…', plPreparing: 'آماده‌سازی…', plFailed: 'ناموفق', plDone: 'کامل شد',
+      plHidden: 'ویدیوی خصوصی، حذف‌شده یا زنده در فهرست نیست.', plCut: 'فقط اول پلی‌لیست نشان داده شده:',
+      plMany: 'دانلود پشت سر هم این تعداد ممکن است حساب یوتیوبت را محدود یا مسدود کند. بهتر است در چند نوبت دانلود کنی.',
+      plGap: 'یکی‌یکی دانلود می‌شوند؛ تا آخر مرورگر را نبند.', plMissed: 'دانلود نشد', plAgain: 'برگشت به پلی‌لیست',
+      err_emptylist: 'در این پلی‌لیست ویدیوی قابل دانلودی پیدا نشد.', err_running: 'این پلی‌لیست با همین کیفیت الان در حال دانلود است. از آیکون افزونه ببینش.',
     },
     en: {
       download: 'Download this video', dismiss: 'Hide button', close: 'Close', reading: 'Reading formats…', all: 'All', audio: 'Audio', audioOnly: 'Audio only',
@@ -70,6 +76,12 @@
       subtitles: 'Subtitles', noSubs: 'No subtitles', subsOnly: 'Subtitles only', autoSub: 'auto-generated',
       subFailed: 'The video was saved, but the subtitles could not be downloaded.',
       err_busy: 'The site is getting too many requests right now. Try again in a few minutes.',
+      plVideo: 'This video', plWhole: 'Whole playlist', plReading: 'Reading the playlist…', plQuality: 'Quality', plBest: 'Best quality',
+      plAll: 'Select all', of: 'of', plVideo1: 'video', plVideos: 'videos', plStart: 'Download', plRunning: 'Downloading playlist:', plQueued: 'Waiting', plStarting: 'Starting…', plPreparing: 'Preparing…', plFailed: 'Failed', plDone: 'Done',
+      plHidden: 'private, deleted or live left out.', plCut: 'Only the start of the playlist is shown:',
+      plMany: 'Downloading this many in a row can get your YouTube account limited or banned. Better do it in several rounds.',
+      plGap: 'They download one by one; keep the browser open until the end.', plMissed: 'Not downloaded', plAgain: 'Back to the playlist',
+      err_emptylist: 'No video in this playlist can be downloaded.', err_running: 'This playlist is already downloading in this quality. See it on the extension icon.',
     },
   };
 

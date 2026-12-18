@@ -84,7 +84,7 @@ function fakePort() {
   };
 }
 window.chrome = {
-  runtime: { id: 'showcase', connect: fakePort, lastError: null, onMessage: { addListener() {} } },
+  runtime: { id: 'showcase', getURL: (p) => `/extension/${p}`, connect: fakePort, lastError: null, onMessage: { addListener() {} } },
   i18n: { getUILanguage: () => lang },
   storage: { local: { get: async () => ({ settings: { lang } }) }, onChanged: { addListener() {} } },
 };

@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  audioTracks, buildRows, cookieFileText, decodeMessages, encodeMessage, errorCode, fileFromLine, isPartFileOf,
-  isSafeUrl, parseProgressLine, subtitleArgs, subtitleTracks,
+  PLAYLIST_PRESETS, audioTracks, buildRows, cookieFileText, decodeMessages, encodeMessage, errorCode, fileFromLine, folderName, isPartFileOf,
+  isSafeUrl, parseProgressLine, playlistId, playlistInfo, subtitleArgs, subtitleTracks,
 } from '../../host/core.js';
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8').replace(/^\uFEFF/, ''));
@@ -217,4 +217,34 @@ test('buildRows: Pinterest V_720P is 720p, and the row with a known size wins', 
   assert.equal(mp4.map((r) => r.quality).join(','), '720p');
   assert.match(args(mp4[0]), /V_HLSV4-577\+V_HLSV4-audio1-1/);
   assert.ok(mp4[0].sizeBytes > 0);
+});
+
+test('playlist: which addresses have one', () => {
+  assert.equal(playlistId('https://www.youtube.com/playlist?list=PLabc_-123'), 'PLabc_-123');
+  assert.equal(playlistId('https://www.youtube.com/watch?v=x&list=PLabc&index=3'), 'PLabc');
+  assert.equal(playlistId('https://youtu.be/x?list=PLabc'), 'PLabc');
+  for (const bad of ['https://www.youtube.com/watch?v=x', 'https://www.youtube.com/watch?v=x&list=RDx123', 'https://evil.com/playlist?list=PLabc',
+    'https://notyoutube.com/playlist?list=PLabc', 'https://www.youtube.com/playlist?list=--exec%20calc', 'nonsense', null]) assert.equal(playlistId(bad), '', String(bad));
+});
+
+test('playlist: videos that cannot be downloaded are left out, places are kept', () => {
+  const r = playlistInfo({ title: 'L', playlist_count: 2500, entries: [
+    { id: 'aaaaaaaaaaa', title: 'One', duration: 61 }, { id: 'bbbbbbbbbbb', title: '[Private video]' }, null, { id: '../../evil', title: 'x' },
+    { id: 'ccccccccccc', title: 'Live', live_status: 'is_live' }, { id: 'ddddddddddd', title: 'ی'.repeat(500), duration: null }] });
+  assert.deepEqual(r.entries.map((e) => e.n), [1, 6]);
+  assert.equal(r.entries[1].title.length, 120);
+  assert.deepEqual([r.hidden, r.total], [4, 2500]);
+  const full = playlistInfo({ title: 'L', entries: Array.from({ length: 3000 }, () => ({ id: 'aaaaaaaaaaa', title: 'ی'.repeat(200), duration: 99999 })) });
+  assert.equal(full.entries.length, 1000);
+  assert.ok(encodeMessage(full).length < 1024 * 1024, 'a full list fits one message to Chrome');
+});
+
+test('playlist: folder name cannot leave the save folder or hold a variable', () => {
+  assert.equal(folderName('Course: 1/2', '720p'), 'Course： 1⧸2 (720p)');
+  for (const t of ['../../x', '..\\..\\x', '%TEMP%', '$HOME', 'a\nb', '', null, '...', 'CON']) {
+    const f = folderName(t, 'MP3');
+    assert.ok(!/[/\\:*?"<>|%$\x00-\x1f]/.test(f) && f.endsWith('(MP3)') && !/^\.+$/.test(f), f);
+  }
+  assert.ok([...folderName('🎬'.repeat(200), '720p')].length <= 67);
+  assert.equal(new Set(PLAYLIST_PRESETS.map((p) => p.id)).size, PLAYLIST_PRESETS.length);
 });

@@ -24,7 +24,7 @@ if (!key) {
 const manifest = {
   manifest_version: 3,
   name: 'NavaGet',
-  version: '1.4.3',
+  version: '1.5.0',
   description: 'دانلود ویدیو از سایت‌های معروف با انتخاب کیفیت و فرمت. Download videos with your choice of quality and format.',
   key,
   minimum_chrome_version: '120',
@@ -40,6 +40,7 @@ const manifest = {
     js: ['lib/sites.js', 'lib/format.js', 'lib/i18n.js', 'ui/panel.js', 'content.js'],
     run_at: 'document_idle',
   }],
+  web_accessible_resources: [{ resources: ['ui/fonts/*.ttf'], matches: sitePatterns }],
 };
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 

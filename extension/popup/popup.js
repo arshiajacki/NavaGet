@@ -38,8 +38,11 @@
     d.querySelector('code').textContent = text;
   }
   const origin = `${new URL(url).origin}/*`;
+  const playlistUrl = SVD.playlistUrl(url);
   SVD.createPanel(document.getElementById('root'), {
-    url,
+    // A playlist page has no video of its own, so the panel opens on the playlist itself.
+    url: playlistUrl && new URL(url).pathname === '/playlist' ? playlistUrl : url,
+    playlistUrl,
     lang,
     join: false,
     // Sites outside the button list are only reachable for cookies after this one-time prompt.

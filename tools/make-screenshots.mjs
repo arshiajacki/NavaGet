@@ -16,7 +16,7 @@ const chrome = [
 ].find(existsSync);
 if (!chrome) throw new Error('Google Chrome not found');
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf' };
 const server = createServer((req, res) => {
   const file = normalize(join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
   if (!file.startsWith(root) || !existsSync(file)) { res.writeHead(404).end(); return; }

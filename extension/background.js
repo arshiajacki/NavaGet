@@ -3,8 +3,8 @@
 if (typeof importScripts === 'function') importScripts('lib/sites.js', 'lib/routing.js', 'lib/i18n.js');
 const SVD = globalThis.SVD;
 const HOST_NAME = 'com.smart.video_downloader';
-const ALLOWED = new Set(['formats', 'download', 'cancel', 'stopLive', 'pause', 'resume', 'testProxy', 'findPorts', 'openFolder', 'pickFolder', 'defaultFolder', 'ping', 'watch', 'attach', 'clear']);
-const TERMINAL = new Set(['formats', 'done', 'error', 'cancelled', 'proxyResult', 'ports', 'folder', 'ok', 'pong']);
+const ALLOWED = new Set(['formats', 'download', 'playlist', 'playlistDownload', 'cancel', 'stopLive', 'pause', 'resume', 'testProxy', 'findPorts', 'openFolder', 'pickFolder', 'defaultFolder', 'ping', 'watch', 'attach', 'clear']);
+const TERMINAL = new Set(['formats', 'playlist', 'done', 'error', 'cancelled', 'proxyResult', 'ports', 'folder', 'ok', 'pong']);
 const TO_JOB = new Set(['cancel', 'stopLive', 'pause', 'resume']); // answered on the target job's id
 
 let native = null;
@@ -33,7 +33,7 @@ function broadcast() {
   if (broadcastTimer) return;
   broadcastTimer = setTimeout(() => {
     broadcastTimer = null;
-    const list = [...downloads.values()];
+    const list = [...downloads.values()].map(({ items: _items, ...d }) => d); // up to 1000 titles nobody here shows
     for (const p of watchers) reply(p, { type: 'downloads', list });
   }, 200);
 }
@@ -41,9 +41,9 @@ function broadcast() {
 function track(msg) {
   const d = downloads.get(msg.id);
   if (!d) return;
-  if (msg.type === 'progress') Object.assign(d, { state: 'running', pct: msg.pct ?? d.pct, speed: msg.speed ?? null, bytes: msg.bytes || d.bytes });
-  else if (msg.type === 'paused') d.state = 'paused';
-  else if (msg.type === 'done') Object.assign(d, { state: 'done', file: msg.file, pct: 100 });
+  if (msg.type === 'progress') Object.assign(d, { state: 'running', pct: msg.pct ?? d.pct, speed: msg.speed ?? null, bytes: msg.bytes || d.bytes, item: msg.item, count: msg.count, itemTitle: msg.itemTitle, failed: msg.failed });
+  else if (msg.type === 'paused') Object.assign(d, { state: 'paused', code: msg.code || null });
+  else if (msg.type === 'done') Object.assign(d, { state: 'done', file: msg.file, pct: 100, ok: msg.ok });
   else if (msg.type === 'cancelled') d.state = 'cancelled';
   else if (msg.type === 'error') Object.assign(d, { state: 'error', code: msg.code });
   else return;
@@ -64,17 +64,31 @@ function reply(port, msg) {
 function notifyDone(msg) {
   chrome.storage.local.get('settings').then((r) => {
     const lang = SVD.resolveLang(r.settings && r.settings.lang, chrome.i18n.getUILanguage());
-    const text = msg.type === 'done' ? `${SVD.t(lang, 'saved')}: ${msg.file || ''}` : SVD.t(lang, `err_${msg.code}`);
+    const count = msg.count ? `${msg.ok} ${SVD.t(lang, 'of')} ${msg.count} ${SVD.t(lang, 'plVideos')} ` : '';
+    const text = msg.type === 'done' ? `${SVD.t(lang, 'saved')}: ${count}${msg.file || ''}`
+      : (msg.type === 'paused' ? `${SVD.t(lang, 'paused')}: ` : '') + SVD.t(lang, `err_${msg.code}`);
     chrome.notifications.create({ type: 'basic', iconUrl: 'icons/icon128.png', title: 'NavaGet', message: text });
   });
+}
+
+// A long playlist outlives the cookies it started with, so the helper asks for fresh ones before each video.
+async function sendAuth(id) {
+  const d = downloads.get(id);
+  if (!d) return;
+  const { proxy } = await routeFor(d.url);
+  const cookies = await cookiesFor(d.url);
+  if (native) native.postMessage({ id: `${id}-auth`, cmd: 'auth', target: id, cookies, proxy });
 }
 
 function onNative(msg) {
   const job = jobs.get(msg.id);
   if (!job) return;
-  if (msg.type === 'formats') msg.route = job.route;
+  if (msg.type === 'auth') { sendAuth(msg.id).catch(() => { /* the helper goes on with the old ones */ }); return; }
+  if (msg.type === 'formats' || msg.type === 'playlist') msg.route = job.route;
   if (job.isDownload) track(msg);
   for (const p of job.ports) reply(p, msg);
+  // A playlist that stopped by itself waits for the user, who may have closed the panel.
+  if (msg.type === 'paused' && msg.code && !job.ports.size) notifyDone(msg);
   if (TERMINAL.has(msg.type)) {
     jobs.delete(msg.id);
     // The panel is gone if the user navigated away, so this is how they learn the result.
@@ -107,6 +121,15 @@ function ensureNative() {
 async function getSettings() {
   const { settings } = await chrome.storage.local.get('settings');
   return { ...SVD.DEFAULT_SETTINGS, ...(settings || {}) };
+}
+
+// The proxy for an address: { proxy } with undefined for "as the system does", or { error }.
+async function routeFor(url) {
+  const settings = await getSettings();
+  const chromeProxy = await chrome.proxy.settings.get({});
+  const proxy = SVD.resolveProxy(url, settings, chromeProxy && chromeProxy.value);
+  if (proxy && proxy.error) return { settings, error: proxy.error };
+  return { settings, proxy: proxy === null ? undefined : proxy };
 }
 
 async function cookiesFor(url) {
@@ -144,26 +167,28 @@ async function handle(port, msg) {
     return;
   }
   const out = { id: msg.id, cmd: msg.cmd };
-  const job = { ports: new Set([port]), route: null, isDownload: msg.cmd === 'download' };
+  const job = { ports: new Set([port]), route: null, isDownload: msg.cmd === 'download' || msg.cmd === 'playlistDownload' };
 
-  if (msg.cmd === 'formats' || msg.cmd === 'download') {
-    const settings = await getSettings();
-    const chromeProxy = await chrome.proxy.settings.get({});
-    const proxy = SVD.resolveProxy(msg.url, settings, chromeProxy && chromeProxy.value);
-    if (proxy && proxy.error) { reply(port, { id: msg.id, type: 'error', code: proxy.error, detail: '' }); return; }
-    if (proxy !== null) out.proxy = proxy;
-    job.route = SVD.describeRoute(proxy);
+  if (job.isDownload || msg.cmd === 'formats' || msg.cmd === 'playlist') {
+    const { settings, proxy, error } = await routeFor(msg.url);
+    if (error) { reply(port, { id: msg.id, type: 'error', code: error, detail: '' }); return; }
+    if (proxy !== undefined) out.proxy = proxy;
+    job.route = SVD.describeRoute(proxy ?? null);
     out.url = msg.url;
     out.cookies = await cookiesFor(msg.url);
-    if (msg.cmd === 'download') {
-      out.rowId = msg.rowId;
+    if (job.isDownload) {
       out.outDir = settings.outDir;
+      if (msg.cmd === 'playlistDownload') {
+        out.presetId = String(msg.presetId);
+        out.picks = Array.isArray(msg.picks) ? msg.picks.map(Number) : [];
+      } else out.rowId = msg.rowId;
       if (typeof msg.audioId === 'string') out.audioId = msg.audioId;
       if (typeof msg.subId === 'string') out.subId = msg.subId;
       if (msg.subsOnly === true) out.subsOnly = true;
       // Display only: none of this reaches yt-dlp.
       downloads.set(msg.id, { id: msg.id, url: msg.url, title: String(msg.title || '').slice(0, 300), label: String(msg.label || '').slice(0, 80),
-        size: Number(msg.size) || null, live: !!msg.live, started: Date.now(), state: 'running', pct: 0, speed: null, bytes: 0, file: null, code: null });
+        size: Number(msg.size) || null, live: !!msg.live, started: Date.now(), state: 'running', pct: 0, speed: null, bytes: 0, file: null, code: null,
+        items: Array.isArray(msg.items) ? msg.items.slice(0, 1000).map((e) => ({ n: Number(e.n), title: String(e.title).slice(0, 120) })) : [] });
       const finished = [...downloads.values()].filter((d) => !isActive(d));
       for (const d of finished.slice(0, Math.max(0, downloads.size - 30))) downloads.delete(d.id);
       broadcast();
