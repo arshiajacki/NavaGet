@@ -43,6 +43,10 @@ function Get-SignedFromMozilla {
 # Through the environment, so the secret stays out of the process list.
 $env:WEB_EXT_API_KEY = $ApiKey
 $env:WEB_EXT_API_SECRET = $ApiSecret
+# Node ignores the Windows proxy unless told, so behind a VPN app's local port the upload dies with "fetch failed".
+$amo = [Uri]'https://addons.mozilla.org/'
+$proxy = [Net.WebRequest]::GetSystemWebProxy().GetProxy($amo)
+if ($proxy -and $proxy -ne $amo) { $env:HTTPS_PROXY = $proxy.AbsoluteUri; $env:NODE_USE_ENV_PROXY = '1' }
 $out = Join-Path $env:TEMP "svd-signed-$([Guid]::NewGuid().ToString('N'))"
 & npx --yes web-ext@10.8.0 sign --channel=unlisted --source-dir $source --artifacts-dir $out --no-config-discovery
 if ($LASTEXITCODE -eq 0) {

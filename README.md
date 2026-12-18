@@ -49,7 +49,7 @@ On any other site, click the NavaGet icon in the toolbar: it works with [the tho
    It installs for your user only and prints the folder of the extension at the end.
 3. Add the extension to your browser:
    - **Chrome:** open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the folder that setup printed. Do not delete that folder later; the browser loads the extension from it.
-   - **Firefox 140 or newer:** drag `NavaGet-firefox.xpi` from the package into a Firefox window and click **Add**. The same setup serves both browsers. The signed Firefox file is not in every release yet; when a package has none, use Chrome.
+   - **Firefox 140 or newer:** drag `NavaGet-firefox.xpi` from the package into a Firefox window and click **Add**. The same setup serves both browsers.
 
 To **update**, run the setup of the new package the same way and press **Reload** on the extension in `chrome://extensions`. yt-dlp updates itself once a day.
 
