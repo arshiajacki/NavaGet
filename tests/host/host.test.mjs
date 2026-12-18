@@ -237,6 +237,16 @@ test('host over native messaging', { timeout: 300000 }, async (t) => {
     await sleep(300);
     assert.ok(!toolRunning(), 'cancel starts no next video');
 
+    const proxied = 'https://www.youtube.com/playlist?list=PLproxy';
+    const proxy = 'socks5h://127.0.0.1:9';
+    sendMsg(h, { id: 'px', cmd: 'playlist', url: proxied, proxy });
+    await readUntil(h, 'px', ['playlist', 'error']);
+    sendMsg(h, { id: 'py', cmd: 'playlistDownload', url: proxied, picks: [1, 2], presetId: 'v360', outDir: work, proxy });
+    await readUntil(h, 'py', ['progress']);
+    sendMsg(h, { id: 'x', cmd: 'auth', target: 'py', cookies });
+    const py = await last(readUntil(h, 'py', ['paused', 'done', 'error']));
+    assert.deepEqual([py.type, py.ok], ['done', 2], `broken proxy settings midway do not send the rest without the proxy: ${JSON.stringify(py)}`);
+
     sendMsg(h, { id: 'e1', cmd: 'playlist', url: 'https://www.youtube.com/playlist?list=PLempty' });
     assert.equal((await last(readUntil(h, 'e1', ['playlist', 'error']))).code, 'emptylist');
     sendMsg(h, { id: 'e2', cmd: 'playlist', url: 'https://www.youtube.com/playlist?list=PLmissing' });

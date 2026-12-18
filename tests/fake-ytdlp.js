@@ -28,6 +28,7 @@ if (args.includes('--flat-playlist')) {
   const lists = {
     PLmixed: [e('slowvideo01', 'Slow'), e('privatevid1', '[Private video]', { duration: null }), e('goodvideo01', 'A/B: 100%'), e('drmvideo001', 'Locked'), e('livevideo01', 'Now', { live_status: 'is_live' }), e('goodvideo02', 'Last')],
     PLbroken: [e('goodvideo01', 'one'), e('netvideo001', 'two'), e('netvideo002', 'three'), e('netvideo003', 'four'), e('goodvideo02', 'five')],
+    PLproxy: [e('goodvideo01', 'one'), e('proxyvideo1', 'two')],
     PLempty: [e('deletedvid1', '[Deleted video]')],
   };
   const list = lists[new URL(url).searchParams.get('list')];
@@ -59,6 +60,7 @@ if (watch) {
   const file = `${dir}${sep}${opt('-o').replace(/%\(title\)\.\w+/, 'T').replace('%(id)s', id).replace('%(ext)s', 'mp4')}`;
   out(`[download] Destination: ${file}`);
   if (id.startsWith('drm')) { err('ERROR: [youtube] x: This video is DRM protected'); Deno.exit(1); }
+  if (id.startsWith('proxy') && opt('--proxy') !== 'socks5h://127.0.0.1:9') { err(`ERROR: [youtube] x: This video is DRM protected; proxy ${opt('--proxy')}`); Deno.exit(1); }
   if (id.startsWith('net')) { err('ERROR: [youtube] x: Connection refused'); Deno.exit(1); }
   const resumed = (() => { try { return Deno.statSync(`${file}.part`).isFile; } catch { return false; } })();
   Deno.writeTextFileSync(`${file}.part`, 'partial');

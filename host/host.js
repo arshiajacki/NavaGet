@@ -521,7 +521,8 @@ async function handle(msg) {
     }
     case 'auth': {
       const b = batches.get(String(msg.target));
-      if (b) b.msg = { ...b.msg, cookies: msg.cookies, proxy: msg.proxy };
+      // No proxy here can also mean the settings broke midway, so a playlist that began behind one never goes on without it.
+      if (b) b.msg = { ...b.msg, cookies: msg.cookies, proxy: msg.proxy ?? b.msg.proxy };
       return;
     }
     case 'cancel': {
