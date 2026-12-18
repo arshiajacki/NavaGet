@@ -87,7 +87,7 @@ if [ -f "$SRC/NavaGet-firefox.xpi" ]; then
   echo "  $SRC/NavaGet-firefox.xpi"
   echo ""
 fi
-echo "Chrome, Brave, Edge or Chromium:"
+echo "Chrome:"
 echo "  1. Open chrome://extensions"
 echo "  2. Turn on Developer mode (top corner)"
 echo "  3. Click \"Load unpacked\" and choose this folder:"

@@ -25,7 +25,7 @@ body:
     id: browser
     attributes:
       label: Browser
-      options: [Chrome, Edge, Brave, Chromium, Firefox, Other]
+      options: [Chrome, Firefox, Other]
     validations:
       required: true
   - type: input
