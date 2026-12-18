@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/arshiajacki/NavaGet/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/arshiajacki/NavaGet?label=release&color=d6336c"></a>
-  <img alt="Chrome, Edge, Brave and Firefox" src="https://img.shields.io/badge/browsers-Chrome%20%C2%B7%20Edge%20%C2%B7%20Brave%20%C2%B7%20Firefox-5c7cfa">
+  <img alt="Chrome and Firefox" src="https://img.shields.io/badge/browsers-Chrome%20%C2%B7%20Firefox-5c7cfa">
   <img alt="Windows, macOS and Linux" src="https://img.shields.io/badge/OS-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-20c997">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-868e96"></a>
 </p>
@@ -48,8 +48,8 @@ On any other site, click the NavaGet icon in the toolbar: it works with [the tho
 
    It installs for your user only and prints the folder of the extension at the end.
 3. Add the extension to your browser:
-   - **Chrome, Edge, Brave, Chromium:** open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the folder that setup printed. Do not delete that folder later; the browser loads the extension from it.
-   - **Firefox 140 or newer:** drag `NavaGet-firefox.xpi` from the package into a Firefox window and click **Add**. The same setup serves both browsers. The signed Firefox file is not in every release yet; when a package has none, use Chrome, Edge or Brave.
+   - **Chrome:** open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the folder that setup printed. Do not delete that folder later; the browser loads the extension from it.
+   - **Firefox 140 or newer:** drag `NavaGet-firefox.xpi` from the package into a Firefox window and click **Add**. The same setup serves both browsers. The signed Firefox file is not in every release yet; when a package has none, use Chrome.
 
 To **update**, run the setup of the new package the same way and press **Reload** on the extension in `chrome://extensions`. yt-dlp updates itself once a day.
 
