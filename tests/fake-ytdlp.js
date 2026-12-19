@@ -42,7 +42,8 @@ if (args.includes('-J')) {
   if (mode === 'noisy') for (let i = 0; i < 3000; i++) err('WARNING: padding padding padding padding padding padding padding');
   const info = JSON.parse(Deno.readTextFileSync(new URL('./fixtures/aparat.json', import.meta.url)).replace(/^﻿/, ''));
   if (mode.startsWith('subs')) info.subtitles = { en: [{ ext: 'srt', name: 'English' }] };
-  out(JSON.stringify(info));
+  // An article with an advert that has no formats, then two videos.
+  out(JSON.stringify(mode === 'page' ? { _type: 'playlist', title: 'Article', entries: [{ id: 'ad' }, { ...info, title: 'First' }, info] } : info));
   Deno.exit(0);
 }
 
@@ -80,6 +81,7 @@ if (mode === 'slow') {
   for (let i = 1; i <= 600; i++) { out(`svd|137|${i * 10}|100000|NA|1000|5`); await sleep(100); }
   Deno.exit(0);
 }
+if (mode === 'page' && opt('--playlist-items') !== '2') { err(`ERROR: [x] y: This video is DRM protected; item ${opt('--playlist-items')}`); Deno.exit(1); }
 if (mode === 'dlfail') { err('ERROR: [x] y: This video is DRM protected'); Deno.exit(1); }
 for (let i = 1; i <= 4; i++) { out(`svd|137|${i * 25}|100|NA|1000|1`); await sleep(300); }
 Deno.writeTextFileSync(dest, 'done');

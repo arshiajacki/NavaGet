@@ -2,7 +2,7 @@
 // stdout carries nothing but framed messages to the browser; anything else goes to stderr.
 import {
   PLAYLIST_MAX, PLAYLIST_PRESETS, audioTracks, buildRows, cookieFileText, decodeMessages, encodeMessage, errorCode,
-  fileFromLine, folderName, isPartFileOf, isSafeUrl, lastError, parseProgressLine, playlistId, playlistInfo,
+  fileFromLine, folderName, isPartFileOf, isSafeUrl, lastError, parseProgressLine, pickVideo, playlistId, playlistInfo,
   subtitleArgs, subtitleTracks,
 } from './core.js';
 
@@ -300,16 +300,16 @@ async function finish(job) {
       sendError(job.id, code, lastError(err));
       return;
     }
-    const info = JSON.parse(job.lines.join(''));
+    const { info, item, count } = pickVideo(JSON.parse(job.lines.join('')));
     const rows = buildRows(info);
     if (!rows.length) { sendError(job.id, 'noformats'); return; }
     // The info is kept for building another language's rows; it is large, so only a few pages' worth.
     if (rowsByUrl.size > 10) rowsByUrl.clear();
     const tracks = audioTracks(info);
     const subs = info.is_live ? [] : subtitleTracks(info);
-    rowsByUrl.set(String(job.msg.url), { rows, info, tracks, subs });
+    rowsByUrl.set(String(job.msg.url), { rows, info, tracks, subs, item });
     const pub = rows.map(({ id, quality, ext, tag, kind, live, sizeBytes }) => ({ id, quality, ext, tag, kind, live, sizeBytes }));
-    send({ id: job.id, type: 'formats', title: info.title, duration: info.duration, live: !!info.is_live, rows: pub, audios: tracks, subs });
+    send({ id: job.id, type: 'formats', title: count > 1 ? `${info.title} (1/${count})` : info.title, duration: info.duration, live: !!info.is_live, rows: pub, audios: tracks, subs });
     updateIfDue(job.msg);
     return;
   }
@@ -452,7 +452,7 @@ async function handle(msg) {
       if (!isSafeUrl(msg.url)) { sendError(id, 'badurl'); return; }
       const job = newJob(id, 'formats', msg);
       jobs.set(id, job);
-      run(job, YTDLP, [...await baseArgs(msg, job), '-J', '--', String(msg.url)]);
+      run(job, YTDLP, [...await baseArgs(msg, job), '--playlist-end', '10', '-J', '--', String(msg.url)]);
       return;
     }
     case 'download': {
@@ -486,6 +486,8 @@ async function handle(msg) {
         if (msg.subsOnly !== true) extra.push('--ignore-errors');
         row = { args: [...row.args, ...extra], fileLabel: row.fileLabel, live: row.live };
       }
+      // Without this, a page with several videos would download all of them.
+      if (entry.item) row = { ...row, args: [...row.args, '--playlist-items', String(entry.item)] };
       const job = newJob(id, 'download', msg);
       job.row = row;
       job.outDir = out;

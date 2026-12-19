@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   PLAYLIST_PRESETS, audioTracks, buildRows, cookieFileText, decodeMessages, encodeMessage, errorCode, fileFromLine, folderName, isPartFileOf,
-  isSafeUrl, parseProgressLine, playlistId, playlistInfo, subtitleArgs, subtitleTracks,
+  isSafeUrl, parseProgressLine, pickVideo, playlistId, playlistInfo, subtitleArgs, subtitleTracks,
 } from '../../host/core.js';
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8').replace(/^\uFEFF/, ''));
@@ -63,6 +63,26 @@ test('rows: live, hls only, vertical, no height info, combined files', () => {
   assert.equal(apMp4.length, 6);
   assert.ok(!apMp4.some((r) => /\+/.test(args(r))), 'no merge for combined mp4');
   assert.ok(ap.some((r) => r.ext === 'MKV' && /--remux-video mkv/.test(args(r))));
+});
+
+test('rows: a video is never lost for having little data or an old container', () => {
+  const f = (format_id, ext, more = {}) => ({ format_id, ext, protocol: 'https', ...more });
+  const names = (...formats) => buildRows({ formats, duration: 10 }).filter((r) => r.kind === 'video').map((r) => `${r.quality} ${r.ext}`).join(', ');
+  assert.equal(names(f('0', 'gif', { height: 390, width: 916, acodec: 'none' }), f('twitter', 'mp4')), 'TWITTER MP4, TWITTER MKV', 'Imgur: the mp4, not the gif');
+  assert.equal(names(f('0', 'flv', { height: 480 })), '480p MKV');
+  assert.equal(names(f('0', 'ogv'), f('1', 'mp4')), 'Video 2 MP4, Video MKV, Video 2 MKV', 'a bare number is no name');
+  assert.equal(names(f('mp4', 'mp4')), 'Video MP4, Video MKV');
+  assert.equal(names(f('0', 'mp3')), '', 'sound is not a video');
+  assert.match(args(buildRows({ formats: [f('0', 'flv')] })[0]), /-f 0 --remux-video mkv/);
+});
+
+test('a page with videos in it gives its first usable one', () => {
+  const video = { id: 'a', formats: [{ format_id: '0', ext: 'mp4', protocol: 'https' }] };
+  assert.deepEqual(pickVideo(video), { info: video, item: 0, count: 1 });
+  const b = { ...video, id: 'b' };
+  assert.deepEqual(pickVideo({ entries: [null, { id: 'x' }, video, b] }), { info: video, item: 3, count: 2 });
+  assert.equal(pickVideo({ entries: [{ ...video, playlist_index: 7 }] }).item, 7);
+  assert.equal(buildRows(pickVideo({ entries: [] }).info).length, 0);
 });
 
 test('rows: VP9 and AV1 inside mp4, TikTok H.265', () => {

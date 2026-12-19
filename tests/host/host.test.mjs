@@ -98,6 +98,15 @@ test('host over native messaging', { timeout: 300000 }, async (t) => {
     assert.match(seen.at(-1).file || '', /fake \[x\]\.mp4$/);
   });
 
+  await t.test('a page with several videos', async () => {
+    const page = 'https://fake/page';
+    sendMsg(h, { id: 'g1', cmd: 'formats', url: page });
+    const f = await last(readUntil(h, 'g1', ['error', 'formats']));
+    assert.equal(f.title, 'First (1/2)');
+    sendMsg(h, { id: 'g2', cmd: 'download', url: page, rowId: f.rows[0].id, outDir: work });
+    assert.equal((await last(readUntil(h, 'g2', ['error', 'done']))).type, 'done', 'downloads the listed video, not all of them');
+  });
+
   await t.test('existing file, download error, cookie retry', async () => {
     const exists = 'https://fake/exists';
     sendMsg(h, { id: 'f2', cmd: 'formats', url: exists });

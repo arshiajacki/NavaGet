@@ -58,6 +58,7 @@ export function codecTag(f) {
 const notH264Family = (f) => /^(av01|vp|h265|hev|hvc|bytevc)/i.test(str(f.vcodec));
 const isAudioOnly = (f) => str(f.vcodec) === 'none' && str(f.acodec) !== 'none';
 const hasAudio = (f) => str(f.acodec) !== 'none';
+const AUDIO_EXT = /^(mp3|m4a|aac|ogg|oga|opus|wav|flac|wma|mka)$/;
 const isDirect = (f) => str(f.protocol).startsWith('http');
 
 // Short side, so a 720x1280 reel reads as 720p like every other site labels it.
@@ -72,7 +73,7 @@ function qualityNumber(f) {
 
 function usableFormats(info) {
   return (info.formats || []).filter((f) => !f.has_drm
-    && str(f.ext) !== 'mhtml' && str(f.protocol) !== 'mhtml'
+    && !/^(mhtml|gif)$/.test(str(f.ext)) && str(f.protocol) !== 'mhtml'
     && !(str(f.vcodec) === 'none' && str(f.acodec) === 'none')
     && !/drc/i.test(str(f.format_id)) && !/DRC/i.test(str(f.format_note)));
 }
@@ -205,8 +206,10 @@ export function buildRows(info, lang = '') {
     labelled = [...groups.keys()].sort((a, b) => b - a).map((q) => ({ label: `${q}p`, items: groups.get(q) }));
   } else {
     // Sites with no resolution data (Facebook gives only hd and sd): hd first, then whatever id they use.
+    // An id that says nothing, such as "0" or "mp4", becomes "Video", numbered so each row keeps its own file name.
+    const name = (f, i) => (/^\d*$/.test(str(f.format_id)) || str(f.format_id) === str(f.ext) ? `Video${i ? ` ${i + 1}` : ''}` : str(f.format_id).toUpperCase());
     labelled = sortDesc(videos, (f) => (str(f.format_id).toLowerCase() === 'hd' ? 1 : 0), (f) => num(f.tbr))
-      .map((f) => ({ label: str(f.format_id).toUpperCase(), items: [f] }));
+      .map((f, i) => ({ label: name(f, i), items: [f] }));
   }
 
   let m4a = bestAudio(formats, 'm4a', lang);
@@ -247,6 +250,13 @@ export function buildRows(info, lang = '') {
         const sel = selection(bestVideo(av1, duration), m4a, duration);
         rows.push(newRow(q.label, 'MKV', 'av1', 'video', false, sel.size, outputArgs(sel, 'mkv', false)));
       }
+      // FLV, OGV or a codec the site does not name: still a video, so it must not vanish from the list.
+      const rest = q.items.filter((f) => !AUDIO_EXT.test(str(f.ext)));
+      if (!main.length && !av1.length && rest.length) {
+        const best = bestVideo(rest, duration);
+        const sel = selection(best, m4a, duration);
+        rows.push(newRow(q.label, 'MKV', codecTag(best), 'video', false, sel.size, outputArgs(sel, 'mkv', false)));
+      }
     }
   }
 
@@ -264,6 +274,13 @@ export function buildRows(info, lang = '') {
   const tag = lang.replace(/[^\w-]/g, '');
   if (tag) for (const r of rows) r.fileLabel += ` ${tag}`;
   return rows.map((r, i) => ({ ...r, id: `r${i}` }));
+}
+
+// A page can hold several videos, or one inside an article; yt-dlp then answers with a list. The first one that
+// can be downloaded is offered: item is its place for --playlist-items (0 for a plain video), count how many there are.
+export function pickVideo(info) {
+  const found = (info.entries || []).map((e, i) => ({ info: e, item: num(e?.playlist_index) || i + 1 })).filter((v) => v.info && buildRows(v.info).length);
+  return found.length ? { ...found[0], count: found.length } : { info, item: 0, count: 1 };
 }
 
 export function cookieFileText(cookies) {

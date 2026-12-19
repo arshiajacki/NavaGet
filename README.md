@@ -38,7 +38,7 @@ Under the hood it is a browser extension talking to a small helper program that 
 
 The button appears on **YouTube, Instagram, TikTok, Facebook, X (Twitter), Reddit, Twitch, Kick, Vimeo, Dailymotion, Pinterest and Aparat**.
 
-On any other site, click the NavaGet icon in the toolbar: it works with [the thousand-plus sites yt-dlp supports](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md).
+On any other site, click the NavaGet icon in the toolbar: it works with most of [the sites yt-dlp knows](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md), and with many ordinary pages that have a video in them. Not every site on that list works all the time: some need a login or a certain country, some block downloaders, and a few are broken until yt-dlp catches up. Sites locked with DRM, such as Netflix and Spotify, never work. On a page with several videos, you get the first one.
 
 ## Install
 
@@ -85,7 +85,7 @@ The extension never sends command-line arguments: it only says which row of the 
 | *The helper program was not found* | Run the setup again, then press Reload on the extension. |
 | *Could not connect* | Check that your VPN is on, or set the proxy port in the settings (*Find port* helps). |
 | *This video needs a login* | Sign in to the site in the same browser, then allow NavaGet to use the login when it asks. |
-| No button on a video | Use the toolbar icon instead; it works on any page with a video yt-dlp knows. |
+| No button on a video | Use the toolbar icon instead; it works on most pages with a video yt-dlp can find. |
 
 ## Build from source
 
