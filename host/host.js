@@ -29,6 +29,8 @@ const rowsByUrl = new Map();
 const publicOnly = new Set();
 const playlists = new Map(); // list id -> what playlistInfo found
 const batches = new Map(); // id -> a playlist being downloaded, one video job after another
+// yt-dlp retries a proxy that goes silent for minutes; reading a list ends here instead. Downloads have no limit.
+const LIMIT = { formats: 60000, playlist: 120000 };
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -175,6 +177,17 @@ async function probePort(hostname, port, ms) {
   return null;
 }
 
+// A greeting proves only that some proxy listens; free ones often open no site. So one small page is fetched through it.
+async function opensYouTube(url) {
+  let client;
+  try {
+    client = Deno.createHttpClient({ proxy: { url } });
+    const r = await fetch('https://www.youtube.com/generate_204', { client, redirect: 'manual', signal: AbortSignal.timeout(10000) });
+    await r.body?.cancel();
+    return r.ok;
+  } catch { return false; } finally { client?.close(); }
+}
+
 async function baseArgs(msg, job) {
   const a = ['--ignore-config', '--no-playlist', '--encoding', 'utf-8', '--socket-timeout', '20',
     '--plugin-dirs', PLUGINS, '--ffmpeg-location', BIN, '--js-runtimes', `deno:${Deno.execPath()}`];
@@ -209,9 +222,11 @@ const newJob = (id, kind, msg) => ({ id, kind, msg, proc: null, lines: [], error
 
 // Runs one tool for a job to its end; never throws, so a crash reaches the browser as an error.
 async function run(job, cmd, args) {
+  let timer;
   try {
     const p = startTool(cmd, args);
     job.proc = p;
+    if (LIMIT[job.kind]) timer = setTimeout(() => { job.timedOut = true; stopTree(p); }, Number(env('SVD_LIMIT')) || LIMIT[job.kind]);
     const out = eachLine(p.stdout, (l) => (job.kind === 'download' ? downloadLine(job, l) : job.lines.push(l)));
     const err = eachLine(p.stderr, (l) => {
       job.errors.push(l);
@@ -219,6 +234,7 @@ async function run(job, cmd, args) {
       if (/Unable to download video subtitles/.test(l)) job.subFailed = true;
     });
     const [, , status] = await Promise.all([out, err, p.status]);
+    clearTimeout(timer);
     job.exit = status.code;
     if (job.state === 'stopping') {
       if (await liveFinalize(job)) return;
@@ -226,6 +242,7 @@ async function run(job, cmd, args) {
     }
     await finish(job);
   } catch (e) {
+    clearTimeout(timer);
     jobs.delete(job.id);
     await clearTemp(job);
     reportError(job, 'internal', e && e.message ? e.message : e);
@@ -275,6 +292,9 @@ async function finish(job) {
   const err = job.errors.join('\n');
   await clearTemp(job);
   jobs.delete(job.id);
+
+  // An error yt-dlp did print says more than our limit does.
+  if (job.timedOut && job.exit !== 0 && !/^ERROR/m.test(err)) { sendError(job.id, 'network', job.errors.at(-1)); return; }
 
   if (job.kind === 'playlist') {
     if (job.exit !== 0) { sendError(job.id, errorCode(err), lastError(err)); return; }
@@ -584,7 +604,7 @@ async function handle(msg) {
       try { u = new URL(String(msg.proxy)); } catch { /* not a URL */ }
       if (!u || !u.port) { send({ id, type: 'proxyResult', ok: false }); return; }
       const scheme = await probePort(u.hostname.replace(/^\[|\]$/g, ''), Number(u.port), 3000);
-      send({ id, type: 'proxyResult', ok: scheme !== null, scheme });
+      send({ id, type: 'proxyResult', ok: scheme !== null && await opensYouTube(u.href), scheme });
       return;
     }
     case 'findPorts': {

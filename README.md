@@ -63,7 +63,8 @@ Supported systems: Windows 10 and 11 (64-bit), macOS on Apple silicon and Intel,
 Open them from the toolbar icon, or from the extension's details page.
 
 - **Save folder:** empty means your system's Downloads folder.
-- **VPN and proxy:** off (direct, also right for a VPN in TUN mode), automatic (reads the browser or system proxy) or manual. *Find port* looks for the local port your VPN app opened, and *Test connection* checks it.
+- **VPN and proxy:** off (direct, also right for a VPN in TUN mode), automatic (reads the browser or system proxy) or manual. *Find port* looks for the local port your VPN app opened, and *Test connection* opens YouTube through it.
+  A VPN that is only a browser extension does not work with NavaGet, because the download runs outside the browser. Use the VPN's desktop app, or a program that opens a local port, such as v2rayN.
 - **Route for each site:** which sites skip the proxy. Iranian sites go direct by default.
 - **Language:** English, Persian, or the same as the browser.
 
@@ -83,7 +84,7 @@ The extension never sends command-line arguments: it only says which row of the 
 | You see | Do this |
 |---|---|
 | *The helper program was not found* | Run the setup again, then press Reload on the extension. |
-| *Could not connect* | Check that your VPN is on, or set the proxy port in the settings (*Find port* helps). |
+| *Could not connect* | Check that your VPN is on and is a desktop app, not only a browser extension, or set the proxy port in the settings (*Find port* helps). |
 | *This video needs a login* | Sign in to the site in the same browser, then allow NavaGet to use the login when it asks. |
 | No button on a video | Use the toolbar icon instead; it works on most pages with a video yt-dlp can find. |
 

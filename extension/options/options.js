@@ -96,7 +96,7 @@
     const r = await call({ cmd: 'testProxy', proxy: `${s.proxyScheme}://${s.proxyHost}:${s.proxyPort}` });
     if (r.type === 'error') setResult('bad', t(`err_${r.code}`));
     else if (r.ok) setResult('ok', t('testOk'));
-    else setResult('bad', t('testFail'));
+    else setResult('bad', t(r.scheme ? 'testNoSite' : 'testFail'));
   };
 
   $('find').onclick = async () => {

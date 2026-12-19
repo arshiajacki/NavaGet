@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
+import { createServer } from 'node:net';
 import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
@@ -13,8 +14,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const WIN = process.platform === 'win32';
 const work = mkdtempSync(join(tmpdir(), 'svd-host-test-'));
 
-function startHost() {
-  const env = { ...process.env, SVD_YTDLP: join(root, 'tests', 'fake-ytdlp.js'), SVD_NOUPDATE: '1', SVD_GAP: '50' };
+function startHost(extra = {}) {
+  const env = { ...process.env, SVD_YTDLP: join(root, 'tests', 'fake-ytdlp.js'), SVD_NOUPDATE: '1', SVD_GAP: '50', ...extra };
   const h = WIN
     ? spawn('cmd.exe', ['/d', '/s', '/c', `""${join(root, 'host', 'host.bat')}""`], { env, windowsVerbatimArguments: true })
     : spawn('sh', [join(root, 'host', 'host.sh')], { env });
@@ -269,7 +270,19 @@ test('host over native messaging', { timeout: 300000 }, async (t) => {
     assert.equal((await last(readUntil(h, 'ports', ['ports', 'error']))).type, 'ports');
     sendMsg(h, { id: 'tp', cmd: 'testProxy', proxy: 'socks5h://127.0.0.1:1' });
     const tp = await last(readUntil(h, 'tp', ['proxyResult', 'error']));
-    assert.ok(tp.type === 'proxyResult' && !tp.ok);
+    assert.ok(tp.type === 'proxyResult' && !tp.ok && !tp.scheme);
+    // Free proxies often answer the greeting and then open no site; that is not "connected".
+    const fake = async (id, scheme, answer) => {
+      const s = createServer((c) => { c.on('error', () => {}); c.on('data', (d) => c.write(answer(d))); });
+      await new Promise((r) => s.listen(0, '127.0.0.1', r));
+      sendMsg(h, { id, cmd: 'testProxy', proxy: `${scheme}://127.0.0.1:${s.address().port}` });
+      const r = await last(readUntil(h, id, ['proxyResult', 'error']));
+      s.close();
+      return [r.ok, r.scheme];
+    };
+    const refuse = (d) => Buffer.from(d.length === 3 ? [5, 0] : [5, 1, 0, 1, 0, 0, 0, 0, 0, 0]);
+    assert.deepEqual(await fake('tp2', 'socks5', refuse), [false, 'socks5']);
+    assert.deepEqual(await fake('tp3', 'http', () => 'HTTP/1.1 407 Proxy Authentication Required\r\nContent-Length: 0\r\n\r\n'), [false, 'http']);
     sendMsg(h, { id: 'df', cmd: 'defaultFolder' });
     const df = await last(readUntil(h, 'df', ['folder', 'error']));
     assert.ok(df.type === 'folder' && isAbsolute(df.path), df.path);
@@ -288,4 +301,17 @@ test('host over native messaging', { timeout: 300000 }, async (t) => {
     assert.equal(recentCookieFiles().length, 0, 'eof removes cookies');
     assert.ok(existsSync(join(work, 'fake [x].mp4.part')), 'eof keeps the partial file for resume');
   });
+});
+
+test('a list that never comes ends with an error', { timeout: 60000 }, async (t) => {
+  const h = startHost({ SVD_LIMIT: '2000' });
+  t.after(() => { try { h.kill(); } catch { /* gone */ } });
+  sendMsg(h, { id: 'h1', cmd: 'formats', url: 'https://fake/hang', cookies });
+  const r = await last(readUntil(h, 'h1', ['formats', 'error'], 15000));
+  assert.equal(r.code, 'network');
+  assert.match(r.detail, /Retrying/, 'shows what yt-dlp was doing');
+  assert.equal(recentCookieFiles().length, 0, 'no cookie file left');
+  sendMsg(h, { id: 'h2', cmd: 'formats', url: 'https://fake/hangerr' });
+  assert.equal((await last(readUntil(h, 'h2', ['formats', 'error'], 15000))).code, 'drm', 'an error yt-dlp gave wins');
+  h.stdin.end();
 });

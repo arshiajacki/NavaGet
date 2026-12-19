@@ -23,6 +23,10 @@ if (args.includes('--cookies')) {
 }
 if (mode === 'cookiefail' && args.includes('--cookies')) { err('ERROR: [facebook] 1: Cannot parse data'); Deno.exit(1); }
 
+// A proxy that shakes hands and then says nothing: yt-dlp keeps trying for minutes.
+if (mode === 'hang' && args.includes('-J')) { err('WARNING: [x] timed out. Retrying (1/3)...'); await sleep(60000); }
+if (mode === 'hangerr' && args.includes('-J')) { err('ERROR: [x] y: This video is DRM protected'); await sleep(60000); }
+
 if (args.includes('--flat-playlist')) {
   const e = (id, title, more = {}) => ({ id, title, duration: 60, live_status: null, ...more });
   const lists = {

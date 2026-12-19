@@ -24,7 +24,7 @@ if (!key) {
 const manifest = {
   manifest_version: 3,
   name: 'NavaGet',
-  version: '1.5.0',
+  version: '1.5.2',
   description: 'دانلود ویدیو از سایت‌های معروف با انتخاب کیفیت و فرمت. Download videos with your choice of quality and format.',
   key,
   minimum_chrome_version: '120',
