@@ -73,6 +73,7 @@ else
   chromium "$CONF/google-chrome-beta" NativeMessagingHosts
   chromium "$CONF/chromium" NativeMessagingHosts
   chromium "$CONF/BraveSoftware/Brave-Browser" NativeMessagingHosts
+  chromium "$CONF/BraveSoftware/Brave-Origin" NativeMessagingHosts
   chromium "$CONF/microsoft-edge" NativeMessagingHosts
   firefox "$HOME/.mozilla" native-messaging-hosts always
   firefox "$HOME/snap/firefox/common/.mozilla" native-messaging-hosts

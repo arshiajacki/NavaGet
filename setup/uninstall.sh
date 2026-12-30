@@ -12,7 +12,7 @@ case "$(uname -s)" in
   Linux)
     DEST="${XDG_DATA_HOME:-$HOME/.local/share}/navaget"
     CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
-    for b in "$CONF/google-chrome" "$CONF/google-chrome-beta" "$CONF/chromium" "$CONF/BraveSoftware/Brave-Browser" "$CONF/microsoft-edge"; do
+    for b in "$CONF/google-chrome" "$CONF/google-chrome-beta" "$CONF/chromium" "$CONF/BraveSoftware/Brave-Browser" "$CONF/BraveSoftware/Brave-Origin" "$CONF/microsoft-edge"; do
       rm -f "$b/NativeMessagingHosts/$NAME.json"
     done
     rm -f "$HOME/.mozilla/native-messaging-hosts/$NAME.json" "$HOME/snap/firefox/common/.mozilla/native-messaging-hosts/$NAME.json"
